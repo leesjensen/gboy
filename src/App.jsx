@@ -270,10 +270,6 @@ function RecipeCard({ recipe }) {
 }
 
 function HomePage({ recipes, allCategories }) {
-  const featured = useMemo(() => {
-    const ids = ['warm-pizza-dip-from-good-housekeeping-jan-feb-2021-p-107', 'chicken-alfredo', 'easy-pumpkin-loaf', 'black-bean-soup'];
-    return ids.map((id) => recipes.find((recipe) => recipe.id === id)).filter(Boolean);
-  }, [recipes]);
   const favorites = useMemo(
     () =>
       recipes
@@ -346,25 +342,7 @@ function HomePage({ recipes, allCategories }) {
         </section>
       )}
 
-      <section className="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-20 lg:px-12">
-        <SectionHeading
-          eyebrow="A few from the recipe box"
-          title="Good places to start"
-          description="A handful of favorites from across the collection."
-          action={
-            <a href="#/category/all" className="inline-flex items-center gap-2 text-sm font-semibold text-forest transition hover:text-coral">
-              See every recipe <Icon name="arrow" className="size-4" />
-            </a>
-          }
-        />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {featured.map((recipe) => (
-            <RecipeCard key={recipe.id} recipe={recipe} />
-          ))}
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl px-5 pb-16 sm:px-8 sm:pb-24 lg:px-12">
+      <section className="mx-auto max-w-7xl px-5 pb-16 pt-14 sm:px-8 sm:pb-24 sm:pt-20 lg:px-12">
         <div className="relative overflow-hidden rounded-[2rem] bg-forest px-6 py-9 text-white sm:px-10 sm:py-12">
           <div className="absolute -right-12 -top-20 size-64 rounded-full border border-white/10" />
           <div className="absolute -right-2 -top-10 size-44 rounded-full border border-white/10" />
