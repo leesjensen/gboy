@@ -121,3 +121,125 @@ export function formatClock(totalSeconds) {
   const rest = String(seconds % 60).padStart(2, '0')
   return hours ? `${hours}:${String(minutes).padStart(2, '0')}:${rest}` : `${minutes}:${rest}`
 }
+
+// Which ingredients a direction line uses, by name ("Beat butter and brown
+// sugar" uses "½ cup butter, softened" and "1 cup brown sugar"). Each
+// ingredient is reduced to its name words (no amounts, units, prep words or
+// notes); it matches when the step names it in full or by its last word
+// ("2 large eggs" -> "egg"). When the step says "brown sugar", plain-"sugar"
+// matches of other sugars are dropped.
+const ingredientNoise = new Set(`
+  cup cups c tsp teaspoon teaspoons tbsp tablespoon tablespoons tbs oz ounce ounces lb lbs pound pounds pkg pkgs
+  package packages can cans jar jars box boxes bag bags bottle carton container envelope clove cloves stick sticks
+  pinch dash dashes quart quarts qt pint pints pt gallon gal liter ml gram grams g kg slice slices piece pieces
+  bunch bunches head heads sprig sprigs stalk stalks whole large medium small big lg sm med size sized
+  chopped diced minced sliced grated shredded melted softened beaten divided fresh freshly frozen dried cooked
+  uncooked packed sifted finely coarsely thinly thick thin peeled seeded cubed crushed drained rinsed optional
+  room temperature cold warm hot about plus more for of the a an to taste and or with into in inch inches cut
+  lightly well firmly extra heaping level scant approximately approx each other few several some any your
+  halved quartered torn trimmed toasted roasted mashed pureed prepared canned undrained boiling lukewarm
+  separated at least up as needed desired if like such ready made store bought homemade box mix see below above
+`.trim().split(/\s+/))
+
+function singular(word) {
+  if (word.endsWith('ies') && word.length > 4) return `${word.slice(0, -3)}y`
+  if (/(oes|ches|shes|xes)$/.test(word)) return word.slice(0, -2)
+  if (word.endsWith('s') && !word.endsWith('ss') && word.length > 3) return word.slice(0, -1)
+  return word
+}
+
+function nameWords(text) {
+  return text.toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ').filter(Boolean).map(singular)
+}
+
+// "1 (8 oz.) pkg. cream cheese, softened" -> [["cream", "cheese"]];
+// "salt and pepper to taste" -> [["salt"], ["pepper"]].
+export function ingredientNames(text) {
+  const core = text
+    .replace(/\([^)]*\)/g, ' ')
+    .split(/[,;]| - | – /)[0]
+    .replace(/\b(to taste|for (?:garnish|serving|dusting|greasing|frying)|or more|as needed)\b/gi, ' ')
+  return core
+    .split(/\s+(?:and|or|&)\s+|\//)
+    .map((part) => nameWords(part).filter((word) => word.length > 2 && !ingredientNoise.has(word)))
+    .filter((words) => words.length)
+}
+
+function stepMatches(blocks, stepText) {
+  const step = ` ${nameWords(stepText).join(' ')} `
+  const has = (words) => step.includes(` ${words.join(' ')} `)
+  const matches = []
+  blocks.forEach((block, index) => {
+    if (block.type !== 'ingredient') return
+    let best = 0
+    let head = ''
+    for (const words of ingredientNames(block.text)) {
+      const last = words[words.length - 1]
+      const level = words.length > 1 && has(words) ? 2 : has([last]) ? 1 : 0
+      if (level > best) {
+        best = level
+        head = last
+      }
+    }
+    if (best) matches.push({ index, level: best, head })
+  })
+  // Keep "sugar" matches only if no ingredient matched "brown sugar" in full.
+  const exact = new Set(matches.filter((item) => item.level === 2).map((item) => item.head))
+  return matches.filter((item) => item.level === 2 || !exact.has(item.head))
+}
+
+// Returns the indexes (into blocks) of the ingredients the step uses.
+export function ingredientsForStep(blocks, stepText) {
+  return stepMatches(blocks, stepText).map((item) => item.index)
+}
+
+// The ingredient section ("Sauce") a step belongs to, from its directions
+// heading or a lead-in like "FOR THE SAUCE:". Returns a Set of indexes, null
+// when the step names a part with no ingredient section ("TO BAKE:"), or
+// undefined when the step doesn't say (it continues the previous section).
+function sectionFor(groups, step) {
+  const lead = step.text.match(/^\s*(?:\d+\.\s*)?(?:for|to make|make)?\s*(?:the\s+)?([a-z][a-z' -]{1,30}):/i)
+  const name = step.section || lead?.[1]
+  if (!name) return undefined
+  const words = new Set(nameWords(name))
+  const group = groups.find((item) => nameWords(item.label).some((word) => words.has(word)))
+  return group ? group.indexes : null
+}
+
+// Ingredients for every step of a recipe, in order. steps: [{ text, section }].
+// Understands ingredient sections ("Dough", "Sauce": the salt in the sauce
+// step is the sauce's salt), "all ingredients" (every one in the section),
+// "remaining ingredients" (the ones no earlier step used) and "except the
+// pecans" (those are left out).
+export function ingredientsForSteps(blocks, steps) {
+  const all = blocks.flatMap((block, index) => (block.type === 'ingredient' ? [index] : []))
+  const groups = []
+  blocks.forEach((block, index) => {
+    if (block.type === 'label') groups.push({ label: block.text, indexes: new Set() })
+    else if (block.type === 'ingredient' && groups.length) groups[groups.length - 1].indexes.add(index)
+  })
+  const used = new Set()
+  let active = null
+  return steps.map((step) => {
+    const section = sectionFor(groups, step)
+    if (section !== undefined) active = section
+    const [main, except = ''] = step.text.split(/\b(?:except|but not|other than)\b/i)
+    const scope = active ? all.filter((index) => active.has(index)) : all
+    let found
+    if (/\b(?:all|all of the|all the|combine) ingredients\b/i.test(main)) found = scope
+    else if (/\b(?:remaining|rest of the|other) ingredients\b/i.test(main)) found = scope.filter((index) => !used.has(index))
+    else {
+      const matches = stepMatches(blocks, main)
+      // In a section, an ingredient from elsewhere counts only if the
+      // section has nothing by that name.
+      const inside = new Set(matches.filter((item) => !active || active.has(item.index)).map((item) => item.head))
+      found = matches.filter((item) => !active || active.has(item.index) || !inside.has(item.head)).map((item) => item.index)
+    }
+    if (except) {
+      const left = new Set(ingredientsForStep(blocks, except.split(/[.;]/)[0]))
+      found = found.filter((index) => !left.has(index))
+    }
+    found.forEach((index) => used.add(index))
+    return found
+  })
+}

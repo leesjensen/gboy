@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { findDurations, formatClock, recipeColumns, scaleIngredient } from './cooking.js'
+import { findDurations, formatClock, ingredientsForSteps, recipeColumns, scaleIngredient } from './cooking.js'
 import {
   addMinute, checkFinished, notificationState, pauseTimer, remainingSeconds, removeTimer, requestNotifications,
   resumeTimer, startTimer, stopAlarm, useTimers,
@@ -271,7 +271,7 @@ function CheckCircle({ checked }) {
   )
 }
 
-function IngredientList({ items, checked, scale, onToggle }) {
+function IngredientList({ items, checked, scale, onToggle, highlighted = [] }) {
   return (
     <ul className="space-y-1">
       {items.map((block, index) => {
@@ -280,9 +280,10 @@ function IngredientList({ items, checked, scale, onToggle }) {
         }
         const { text, scaled } = scaleIngredient(block.text, scale)
         const done = checked.includes(index)
+        const lit = highlighted.includes(index)
         return (
           <li key={index}>
-            <button type="button" onClick={() => onToggle(index)} aria-pressed={done} className="flex w-full gap-3 rounded-xl px-2 py-2 text-left text-base leading-6 transition hover:bg-white/70">
+            <button type="button" onClick={() => onToggle(index)} aria-pressed={done} className={`flex w-full gap-3 rounded-xl px-2 py-2 text-left text-base leading-6 transition ${lit ? 'bg-gold-pale ring-1 ring-gold/60' : 'hover:bg-white/70'}`}>
               <CheckCircle checked={done} />
               <span className={done ? 'text-forest/40 line-through' : 'text-forest/85'}>
                 {scale !== 1 && scaled ? <strong className="font-semibold text-coral">{text}</strong> : text}
@@ -312,6 +313,9 @@ export function CookPage({ recipe, categoryName }) {
     })
   }, [directionColumn])
 
+  // Ingredients each step uses, highlighted while that step is selected.
+  const stepIngredients = useMemo(() => ingredientsForSteps(ingredientColumn, steps), [ingredientColumn, steps])
+
   const [progress, setProgress, resetProgress] = useCookingProgress(recipe.id)
   const [panel, setPanel] = useState('steps')
   const wakeLock = useWakeLock()
@@ -320,6 +324,7 @@ export function CookPage({ recipe, categoryName }) {
   const current = Math.min(progress.current, Math.max(steps.length, 0))
   const finished = current >= steps.length
   const step = steps[current]
+  const highlighted = finished ? [] : stepIngredients[current] || []
 
   const toggle = (list, index) => setProgress((state) => ({
     [list]: state[list].includes(index) ? state[list].filter((item) => item !== index) : [...state[list], index],
@@ -331,6 +336,18 @@ export function CookPage({ recipe, categoryName }) {
   const next = () => {
     if (step) setProgress((state) => ({ steps: state.steps.includes(step.index) ? state.steps : [...state.steps, step.index] }))
     goTo(current + 1)
+  }
+
+  // Marks a step done (or not). Finishing the selected step moves the
+  // selection to the next step that isn't done.
+  function completeStep(position) {
+    const index = steps[position].index
+    const wasDone = progress.steps.includes(index)
+    toggle('steps', index)
+    if (!wasDone && position === current) {
+      const after = steps.findIndex((item, at) => at > position && !progress.steps.includes(item.index))
+      goTo(after === -1 ? steps.length : after)
+    }
   }
 
   function startStepTimer(duration, block) {
@@ -360,8 +377,13 @@ export function CookPage({ recipe, categoryName }) {
         <h2 className="font-serif text-2xl font-semibold text-forest">Ingredients</h2>
         <span className="text-xs font-semibold text-forest/50">{progress.ingredients.length}/{ingredientCount} gathered</span>
       </div>
+      {highlighted.length > 0 && (
+        <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-forest/60">
+          <span className="size-3 rounded-full bg-gold-pale ring-1 ring-gold/60" /> Used in {step.type === 'step' ? `step ${step.number}` : 'the selected note'}
+        </p>
+      )}
       {ingredientCount ? (
-        <IngredientList items={ingredientColumn} checked={progress.ingredients} scale={progress.scale} onToggle={(index) => toggle('ingredients', index)} />
+        <IngredientList items={ingredientColumn} checked={progress.ingredients} scale={progress.scale} highlighted={highlighted} onToggle={(index) => toggle('ingredients', index)} />
       ) : (
         <p className="text-sm text-forest/60">This recipe doesn’t list ingredients separately.</p>
       )}
@@ -378,19 +400,57 @@ export function CookPage({ recipe, categoryName }) {
           return <li key={index} className="pt-4 font-serif text-xl font-semibold text-forest first:pt-0">{block.text.replace(/:$/, '')}</li>
         }
         const done = progress.steps.includes(index)
+        const position = steps.findIndex((item) => item.index === index)
+        const selected = position === current
+        const uses = selected ? stepIngredients[position] || [] : []
+        const name = block.type === 'step' ? `step ${block.number}` : 'this note'
         return (
           <li key={index}>
-            <div role="button" tabIndex={0} onClick={() => toggle('steps', index)} onKeyDown={(event) => (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), toggle('steps', index))} aria-pressed={done} className="flex cursor-pointer gap-3 rounded-xl px-2 py-2.5 text-base leading-7 transition hover:bg-cream">
-              {block.type === 'step' ? (
-                <span className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition ${done ? 'bg-forest text-white' : 'bg-cream text-forest'}`}>
-                  {done ? <Icon name="check" className="size-3.5" /> : block.number}
-                </span>
-              ) : (
-                <CheckCircle checked={done} />
-              )}
-              <p className={`flex-1 ${done ? 'text-forest/40 line-through' : block.type === 'note' ? 'text-forest/65' : 'text-forest/85'}`}>
-                <TimedText text={block.text} done={done} onTimer={(duration) => startStepTimer(duration, { ...block, section: '' })} />
-              </p>
+            <div
+              role="button"
+              tabIndex={0}
+              onClick={() => !selected && goTo(position)}
+              onKeyDown={(event) => event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ') && (event.preventDefault(), goTo(position))}
+              aria-current={selected ? 'step' : undefined}
+              className={`flex gap-3 rounded-xl px-2 py-2.5 text-base leading-7 transition ${selected ? 'bg-gold-pale/45 ring-2 ring-gold/70' : 'cursor-pointer hover:bg-cream'}`}
+            >
+              {/* The circle is the done checkbox; tapping the text selects the step. */}
+              <button
+                type="button"
+                onClick={(event) => { event.stopPropagation(); completeStep(position) }}
+                aria-pressed={done}
+                aria-label={done ? `Mark ${name} not done` : `Mark ${name} done`}
+                title={done ? 'Mark not done' : 'Mark done'}
+                className={`group grid size-8 shrink-0 place-items-center rounded-full text-xs font-bold transition ${done ? 'bg-forest text-white' : 'bg-white text-forest ring-2 ring-forest/20 hover:bg-sage-pale hover:ring-forest/50'}`}
+              >
+                {done ? <Icon name="check" className="size-4" /> : (
+                  <>
+                    <span className="group-hover:hidden">{block.type === 'step' ? block.number : ''}</span>
+                    <Icon name="check" className="hidden size-4 text-forest/60 group-hover:block" />
+                  </>
+                )}
+              </button>
+              <div className="min-w-0 flex-1">
+                <p className={done ? 'text-forest/40 line-through' : block.type === 'note' ? 'text-forest/65' : 'text-forest/85'}>
+                  <TimedText text={block.text} done={done} onTimer={(duration) => startStepTimer(duration, { ...block, section: '' })} />
+                </p>
+                {selected && (
+                  <div className="mt-3 space-y-3">
+                    {uses.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5 lg:hidden" aria-label={`Ingredients for ${name}`}>
+                        {uses.map((at) => (
+                          <span key={at} className="rounded-full bg-gold-pale px-2.5 py-1 text-sm leading-5 text-forest ring-1 ring-gold/50">
+                            {scaleIngredient(ingredientColumn[at].text, progress.scale).text}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    <button type="button" onClick={(event) => { event.stopPropagation(); completeStep(position) }} className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${done ? 'text-forest/70 ring-1 ring-forest/15 hover:bg-white' : 'bg-forest text-white shadow-sm hover:bg-forest-light'}`}>
+                      <Icon name={done ? 'close' : 'check'} className="size-4" /> {done ? 'Not done yet' : `Done with ${name}`}
+                    </button>
+                  </div>
+                )}
+              </div>
               {speech.supported && (
                 <button type="button" onClick={(event) => { event.stopPropagation(); speech.speak(index, block.text) }} aria-label={speech.speaking === index ? 'Stop reading' : 'Read this step aloud'} className={`grid size-8 shrink-0 place-items-center rounded-full transition hover:bg-white ${speech.speaking === index ? 'bg-gold-pale text-forest' : 'text-forest/40'}`}>
                   <Icon name="speaker" className="size-4" />
@@ -439,6 +499,15 @@ export function CookPage({ recipe, categoryName }) {
       <p className="flex-1 font-serif text-2xl leading-relaxed text-forest sm:text-3xl">
         <TimedText text={step.text} large onTimer={(duration) => startStepTimer(duration, step)} />
       </p>
+      {highlighted.length > 0 && (
+        <div className="mt-4 flex flex-wrap gap-1.5 lg:hidden" aria-label="Ingredients for this step">
+          {highlighted.map((at) => (
+            <span key={at} className="rounded-full bg-gold-pale px-3 py-1 text-base leading-6 text-forest ring-1 ring-gold/50">
+              {scaleIngredient(ingredientColumn[at].text, progress.scale).text}
+            </span>
+          ))}
+        </div>
+      )}
       <div className="mt-6 h-1.5 overflow-hidden rounded-full bg-cream" aria-hidden="true">
         <div className="h-full rounded-full bg-forest transition-[width] duration-300" style={{ width: `${(current / steps.length) * 100}%` }} />
       </div>
