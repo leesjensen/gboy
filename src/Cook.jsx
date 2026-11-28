@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { findDurations, formatClock, recipeColumns, scaleIngredient } from './cooking.js'
 import {
@@ -76,16 +77,34 @@ function useWakeLock() {
 // each, and how to get better ones on this device.
 function VoiceMenu({ speech }) {
   const [open, setOpen] = useState(false)
+  const [place, setPlace] = useState(null)
   const menu = useRef(null)
+  const button = useRef(null)
+  const popup = useRef(null)
   useEffect(() => {
     if (!open) return undefined
-    const close = (event) => !menu.current?.contains(event.target) && setOpen(false)
+    const close = (event) => !menu.current?.contains(event.target) && !popup.current?.contains(event.target) && setOpen(false)
     const escape = (event) => event.key === 'Escape' && setOpen(false)
+    // Rendered on <body> (the blurred header would trap a fixed menu) and kept
+    // inside the screen, wherever the button wraps to.
+    const position = () => {
+      const rect = button.current.getBoundingClientRect()
+      const margin = 12
+      const width = Math.min(352, window.innerWidth - margin * 2)
+      const left = Math.min(Math.max(rect.right - width, margin), window.innerWidth - width - margin)
+      const top = rect.bottom + 8
+      setPlace({ top, left, width, maxHeight: Math.max(200, window.innerHeight - top - margin) })
+    }
+    position()
     document.addEventListener('pointerdown', close)
     document.addEventListener('keydown', escape)
+    window.addEventListener('resize', position)
+    window.addEventListener('scroll', position, true)
     return () => {
       document.removeEventListener('pointerdown', close)
       document.removeEventListener('keydown', escape)
+      window.removeEventListener('resize', position)
+      window.removeEventListener('scroll', position, true)
     }
   }, [open])
   if (!speech.supported) return null
@@ -94,14 +113,14 @@ function VoiceMenu({ speech }) {
   const voices = listed.length ? listed : speech.voices
   return (
     <div ref={menu} className="relative">
-      <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-forest/70 ring-1 ring-forest/15 transition hover:bg-white">
+      <button ref={button} type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-forest/70 ring-1 ring-forest/15 transition hover:bg-white">
         <Icon name="speaker" className="size-4" /> Voice
       </button>
-      {open && (
-        <div className="absolute right-0 top-full z-40 mt-2 w-[min(22rem,calc(100vw-2rem))] rounded-2xl bg-white p-3 shadow-xl ring-1 ring-forest/10">
+      {open && place && createPortal(
+        <div ref={popup} style={place} className="fixed z-40 flex flex-col rounded-2xl bg-white p-3 shadow-xl ring-1 ring-forest/10">
           <p className="px-2 pb-2 text-xs font-bold uppercase tracking-[0.14em] text-forest/50">Read-aloud voice</p>
           {voices.length ? (
-            <ul className="max-h-72 space-y-0.5 overflow-y-auto">
+            <ul className="max-h-72 min-h-0 flex-1 space-y-0.5 overflow-y-auto">
               {voices.map((voice) => {
                 const selected = speech.voice?.voiceURI === voice.voiceURI
                 const previewing = speech.speaking === `preview-${voice.voiceURI}`
@@ -125,7 +144,8 @@ function VoiceMenu({ speech }) {
             <p className="px-2 py-2 text-sm text-forest/60">No English voices were found on this device.</p>
           )}
           <p className="mt-2 border-t border-forest/8 px-2 pt-2.5 text-xs leading-5 text-forest/55">{voiceDownloadTip()}</p>
-        </div>
+        </div>,
+        document.body,
       )}
     </div>
   )
