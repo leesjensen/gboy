@@ -25,6 +25,7 @@ export function Icon({ name, className = '' }) {
   if (name === 'pause') return <svg {...shared}><path d="M8.5 5.5v13m7-13v13" /></svg>
   if (name === 'pot') return <svg {...shared}><path d="M4 10.5h16v5.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16z" /><path d="M2.5 10.5h19M9 4.5c0 1.2 1 1.6 1 2.8M13.5 4.5c0 1.2 1 1.6 1 2.8" /></svg>
   if (name === 'user') return <svg {...shared}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5a7 7 0 0 1 14 0" /></svg>
+  if (name === 'note') return <svg {...shared}><path d="M5.5 4.5h13v9l-5 5.5h-8z" /><path d="M18.5 13.5h-5v5.5M8.5 9h7M8.5 12.5h3.5" /></svg>
   if (name === 'mail') return <svg {...shared}><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4.5 7 7.5 6 7.5-6" /></svg>
   return <svg {...shared}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="5.2" /><circle cx="12" cy="12" r="1.8" /></svg>
 }

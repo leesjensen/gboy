@@ -3,6 +3,7 @@ import { RecipeEditor, SignInPage } from './Admin.jsx';
 import { CategoriesPage, CategoryEditPage } from './Categories.jsx';
 import { CookPage, TimerTray } from './Cook.jsx';
 import { recipeColumns } from './cooking.js';
+import { recallBrowse, rememberBrowse } from './browse.js';
 import { ImportPage } from './Import.jsx';
 import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } from './Offline.jsx';
 import { useOfflineMeta, useOnlineStatus } from './offline.js';
@@ -97,9 +98,6 @@ function Header({ canEdit, signedIn, page }) {
           </a>
           <a href="#/account" onClick={() => rememberSignInReturn()} className="hidden text-sm font-medium text-forest/70 transition hover:text-forest sm:inline">
             {signedIn ? (canEdit ? 'Admin' : 'Account') : 'Sign in'}
-          </a>
-          <a href="#/category/desserts" className={`${canEdit ? 'xl:inline-flex' : 'lg:inline-flex'} hidden rounded-full bg-white px-4 py-2.5 text-sm font-semibold text-forest shadow-sm ring-1 ring-forest/10 transition hover:bg-sage-pale`}>
-            Something sweet <Icon name="arrow" className="ml-2 size-4" />
           </a>
         </nav>
       </div>
@@ -434,6 +432,11 @@ function CategoryPage({ categoryId, initialSort, recipes, categoriesMap, canEdit
   const visible = source.filter((recipe) => selectedSubcategory === 'All' || recipe.subcategory === selectedSubcategory).sort(compare);
 
   const title = categoryId === 'all' ? 'All recipes' : category?.name || 'Recipe collection';
+  const visibleIds = visible.map((recipe) => recipe.id).join(' ');
+  // Previous/next on a recipe page follows this list, as sorted and filtered.
+  useEffect(() => {
+    rememberBrowse(visibleIds ? visibleIds.split(' ') : [], selectedSubcategory === 'All' ? title : `${title} · ${selectedSubcategory}`);
+  }, [visibleIds, title, selectedSubcategory]);
   const description = categoryId === 'all' ? 'Every recipe in one place. Pick a category or settle in and browse.' : category?.description;
 
   return (
@@ -604,7 +607,56 @@ function RatingPanel({ recipe, rating, userId, onRated }) {
   );
 }
 
-function RecipePage({ recipe, categoriesMap, canEdit, rating, userId, onRated }) {
+// Previous and next recipe: within the list the person came from (category
+// page or search) when this recipe is in it, otherwise its category, A–Z.
+function neighbors(recipe, recipes, categoryName) {
+  const byId = new Map(recipes.map((item) => [item.id, item]));
+  const browse = recallBrowse();
+  let list;
+  let label;
+  if (browse?.ids.includes(recipe.id)) {
+    list = browse.ids.filter((id) => byId.has(id) || id === recipe.id);
+    label = browse.label;
+  } else {
+    list = recipes.filter((item) => item.category === recipe.category).sort((a, b) => a.title.localeCompare(b.title)).map((item) => item.id);
+    label = categoryName;
+  }
+  const at = list.indexOf(recipe.id);
+  if (at === -1) return null;
+  const pick = (id) => (id ? byId.get(id) || null : null);
+  return { previous: pick(list[at - 1]), next: pick(list[at + 1]), position: at + 1, total: list.length, label };
+}
+
+function RecipeNav({ recipe, recipes, categoryName }) {
+  const nav = useMemo(() => neighbors(recipe, recipes, categoryName), [recipe, recipes, categoryName]);
+  useEffect(() => {
+    if (!nav) return undefined;
+    const onKey = (event) => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input, textarea, select, [contenteditable]')) return;
+      const target = event.key === 'ArrowLeft' ? nav.previous : event.key === 'ArrowRight' ? nav.next : null;
+      if (target) window.location.hash = `#/recipe/${target.id}`;
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [nav]);
+  if (!nav || nav.total < 2) return null;
+  const link = (target, direction) => {
+    const className = 'grid size-9 place-items-center rounded-full transition';
+    const icon = <Icon name="arrow" className={`size-4 ${direction === 'previous' ? 'rotate-180' : ''}`} />;
+    if (!target) return <span className={`${className} text-forest/20`} aria-hidden="true">{icon}</span>;
+    const text = `${direction === 'previous' ? 'Previous' : 'Next'}: ${target.title}`;
+    return <a href={`#/recipe/${target.id}`} rel={direction === 'previous' ? 'prev' : 'next'} aria-label={text} title={text} className={`${className} text-forest/55 hover:bg-white hover:text-forest hover:shadow-sm`}>{icon}</a>;
+  };
+  return (
+    <nav aria-label="Previous and next recipe" className="-mt-2 flex shrink-0 items-center gap-0.5 text-xs font-medium text-forest/45" title={`${nav.position} of ${nav.total} in ${nav.label}`}>
+      {link(nav.previous, 'previous')}
+      <span className="hidden px-1 tabular-nums sm:inline">{nav.position} / {nav.total}</span>
+      {link(nav.next, 'next')}
+    </nav>
+  );
+}
+
+function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, onRated }) {
   const category = categoriesMap[recipe.category];
   const categoryName = category?.name || recipe.category;
   const meta = recipe.blocks.filter((block) => block.type === 'meta');
@@ -616,13 +668,16 @@ function RecipePage({ recipe, categoriesMap, canEdit, rating, userId, onRated })
 
   return (
     <main className="mx-auto min-h-[70vh] max-w-7xl px-5 pb-20 pt-8 sm:px-8 sm:pt-12 lg:px-12">
-      <Breadcrumbs>
-        <a href={`#/category/${recipe.category}`} className="transition hover:text-forest">
-          {categoryName}
-        </a>
-        <span>/</span>
-        <span className="max-w-[15rem] truncate text-forest">{recipe.title}</span>
-      </Breadcrumbs>
+      <div className="flex items-start justify-between gap-4">
+        <Breadcrumbs>
+          <a href={`#/category/${recipe.category}`} className="transition hover:text-forest">
+            {categoryName}
+          </a>
+          <span>/</span>
+          <span className="max-w-[15rem] truncate text-forest">{recipe.title}</span>
+        </Breadcrumbs>
+        <RecipeNav recipe={recipe} recipes={recipes} categoryName={categoryName} />
+      </div>
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-12">
         <article>
           <div className="mb-6 flex flex-wrap items-center gap-2">
@@ -991,7 +1046,7 @@ export default function App() {
   else if (!detail.recipe) content = <NotFound />;
   else if (route.page === 'edit') content = <RecipeEditor key={`${detail.recipe.id}-${recipeVersion}`} recipe={detail.recipe} categories={categories} summaries={recipes} onSaved={handleSaved} onDeleted={handleDeleted} />;
   else if (route.page === 'cook') content = <CookPage key={detail.recipe.id} recipe={detail.recipe} categoryName={categoriesMap[detail.recipe.category]?.name || detail.recipe.category} />;
-  else content = <RecipePage recipe={detail.recipe} categoriesMap={categoriesMap} canEdit={canEdit} rating={recipesById[detail.recipe.id] || {}} userId={userId} onRated={handleRated} />;
+  else content = <RecipePage recipe={detail.recipe} recipes={recipes} categoriesMap={categoriesMap} canEdit={canEdit} rating={recipesById[detail.recipe.id] || {}} userId={userId} onRated={handleRated} />;
 
   // Cooking mode is full screen: its own top bar, no site header or footer.
   if (route.page === 'cook' && detail.recipe) {

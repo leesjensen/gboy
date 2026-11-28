@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { rememberBrowse } from './browse.js'
 import { useOnlineStatus } from './offline.js'
 import { searchRecipes } from './supabase.js'
 import { Breadcrumbs, Icon, RatingBadge } from './ui.jsx'
@@ -47,6 +48,7 @@ export function SearchPage({ initialQuery, categoriesMap, recipesById = {} }) {
           if (request !== latest.current) return
           setResults(rows)
           setStatus('done')
+          rememberBrowse(rows.map((row) => row.id), `Search: “${trimmed}”`)
         })
         .catch(() => request === latest.current && setStatus('error'))
     }, debounceMs)
