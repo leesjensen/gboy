@@ -4,6 +4,8 @@ GBoy, the Giant Book of Yum, is a recipe collection compiled by Lisa Jensen from
 
 This is a recipe browser built with Vite, React, and Tailwind CSS. Recipes live in a hosted [Supabase](https://supabase.com) Postgres database that the browser reads directly, so the site still deploys as static files. Anyone can browse and search titles, ingredients, and directions. Anyone can also sign in with a 6-digit code sent by email to rate recipes from one to five stars; averages show on recipe cards, the home page's **Family favorites**, and the **Highest rated** and **Most rated** sorts. Admins use the same sign-in to add, edit, and delete recipes. Hash-based navigation keeps pages compatible with GitHub Pages hosting.
 
+On a recipe, **Start cooking** opens cooking mode: the screen stays on, ingredients and steps can be checked off, directions show all at once or one step at a time, times in the directions start kitchen timers with a tap, steps can be read aloud, and amounts scale from ½× to 3×.
+
 GBoy is also an installable web app. Open **Use offline** (the download icon in the header, or the footer link) to add it to your home screen and to download every recipe to the device for reading and searching without a connection. A downloaded copy refreshes itself about once a day when you're online.
 
 ## Run locally

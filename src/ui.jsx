@@ -18,6 +18,12 @@ export function Icon({ name, className = '' }) {
   if (name === 'close') return <svg {...shared}><path d="m6.5 6.5 11 11m0-11-11 11" /></svg>
   if (name === 'download') return <svg {...shared}><path d="M12 4.5v10m-4-4 4 4 4-4" /><path d="M5 15.5v2A2 2 0 0 0 7 19.5h10a2 2 0 0 0 2-2v-2" /></svg>
   if (name === 'cloud-off') return <svg {...shared}><path d="M8.5 6.6A5.5 5.5 0 0 1 17.3 10a3.8 3.8 0 0 1 2.4 6.3M15.5 18.5H7.2a4 4 0 0 1-1-7.9" /><path d="m4 4 16 16" /></svg>
+  if (name === 'check') return <svg {...shared}><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+  if (name === 'speaker') return <svg {...shared}><path d="M4.5 9.5h3l4.5-4v13l-4.5-4h-3z" /><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" /></svg>
+  if (name === 'sun') return <svg {...shared}><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2m0 15v2M4.6 4.6l1.4 1.4m12 12 1.4 1.4M2.5 12h2m15 0h2M4.6 19.4 6 18M18 6l1.4-1.4" /></svg>
+  if (name === 'play') return <svg {...shared}><path d="M8 5.5v13l10.5-6.5z" /></svg>
+  if (name === 'pause') return <svg {...shared}><path d="M8.5 5.5v13m7-13v13" /></svg>
+  if (name === 'pot') return <svg {...shared}><path d="M4 10.5h16v5.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16z" /><path d="M2.5 10.5h19M9 4.5c0 1.2 1 1.6 1 2.8M13.5 4.5c0 1.2 1 1.6 1 2.8" /></svg>
   if (name === 'user') return <svg {...shared}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5a7 7 0 0 1 14 0" /></svg>
   if (name === 'mail') return <svg {...shared}><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4.5 7 7.5 6 7.5-6" /></svg>
   return <svg {...shared}><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="5.2" /><circle cx="12" cy="12" r="1.8" /></svg>

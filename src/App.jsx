@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { RecipeEditor, SignInPage } from './Admin.jsx';
 import { CategoriesPage, CategoryEditPage } from './Categories.jsx';
+import { CookPage, TimerTray } from './Cook.jsx';
+import { recipeColumns } from './cooking.js';
 import { ImportPage } from './Import.jsx';
 import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } from './Offline.jsx';
 import { useOfflineMeta, useOnlineStatus } from './offline.js';
@@ -25,6 +27,7 @@ function parseRoute() {
   if (segments[0] === 'category' && segments[1] && segments[2] === 'edit') return { page: 'category-edit', id: segments[1] };
   if (segments[0] === 'category' && segments[1]) return { page: 'category', id: segments[1], sort: segments[2] };
   if (segments[0] === 'recipe' && segments[1] && segments[2] === 'edit') return { page: 'edit', id: segments[1] };
+  if (segments[0] === 'recipe' && segments[1] && segments[2] === 'cook') return { page: 'cook', id: segments[1] };
   if (segments[0] === 'recipe' && segments[1]) return { page: 'recipe', id: segments[1] };
   if (segments[0] === 'new') return { page: 'new', category: segments[1] };
   if (segments[0] === 'import') return { page: 'import', category: segments[1] };
@@ -509,28 +512,6 @@ function metaLabel(text) {
     .replace(/\s+--\s+/g, ' · ');
 }
 
-// Splits a recipe into its ingredient and direction columns, keeping section
-// headings ("Filling", "Topping") in place. A heading goes in the column of the
-// lines it introduces, and step numbers restart after each heading.
-function recipeColumns(blocks) {
-  const ingredientColumn = [];
-  const directionColumn = [];
-  let stepNumber = 0;
-  blocks.forEach((block, index) => {
-    if (block.type === 'label') {
-      const next = blocks.slice(index + 1).find((item) => item.type !== 'label');
-      if (next?.type === 'ingredient') ingredientColumn.push(block);
-      else {
-        directionColumn.push(block);
-        stepNumber = 0;
-      }
-    } else if (block.type === 'ingredient') ingredientColumn.push(block);
-    else if (block.type === 'step') directionColumn.push({ ...block, number: ++stepNumber });
-    else directionColumn.push(block);
-  });
-  return { ingredientColumn, directionColumn };
-}
-
 function SectionLabel({ text, first, as: Tag = 'li' }) {
   return <Tag className={`list-none font-serif text-lg font-semibold text-forest ${first ? '' : 'pt-3'}`}>{text.replace(/:$/, '')}</Tag>;
 }
@@ -682,6 +663,13 @@ function RecipePage({ recipe, categoriesMap, canEdit, rating, userId, onRated })
               ))}
             </div>
           )}
+
+          <div className="mt-7 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <a href={`#/recipe/${recipe.id}/cook`} className="inline-flex items-center gap-2.5 rounded-full bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-forest/15 transition hover:bg-forest-light">
+              <Icon name="pot" className="size-5" /> Start cooking
+            </a>
+            <span className="text-xs leading-5 text-forest/50">Keeps your screen on, with checklists, timers, and one step at a time.</span>
+          </div>
 
           {hasStructuredParts ? (
             <div className="mt-8 grid gap-5 md:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
@@ -948,7 +936,7 @@ export default function App() {
   const cardContext = useMemo(() => ({ shades: subcategoryShadeIndex(recipes || []), categories: Object.fromEntries(categories.map((category) => [category.id, withCategoryDefaults(category)])) }), [recipes, categories]);
   const recipesById = useMemo(() => Object.fromEntries((recipes || []).map((recipe) => [recipe.id, recipe])), [recipes]);
   const categoriesMap = useMemo(() => Object.fromEntries(allCategories.map((category) => [category.id, category])), [allCategories]);
-  const detailId = route.page === 'recipe' || route.page === 'edit' ? route.id : null;
+  const detailId = ['recipe', 'edit', 'cook'].includes(route.page) ? route.id : null;
   const detail = useRecipe(detailId, recipeVersion);
 
   function handleSaved(saved) {
@@ -1002,7 +990,18 @@ export default function App() {
   else if (detail.recipe === undefined) content = <StatusMessage title="Finding the recipe…" loading />;
   else if (!detail.recipe) content = <NotFound />;
   else if (route.page === 'edit') content = <RecipeEditor key={`${detail.recipe.id}-${recipeVersion}`} recipe={detail.recipe} categories={categories} summaries={recipes} onSaved={handleSaved} onDeleted={handleDeleted} />;
+  else if (route.page === 'cook') content = <CookPage key={detail.recipe.id} recipe={detail.recipe} categoryName={categoriesMap[detail.recipe.category]?.name || detail.recipe.category} />;
   else content = <RecipePage recipe={detail.recipe} categoriesMap={categoriesMap} canEdit={canEdit} rating={recipesById[detail.recipe.id] || {}} userId={userId} onRated={handleRated} />;
+
+  // Cooking mode is full screen: its own top bar, no site header or footer.
+  if (route.page === 'cook' && detail.recipe) {
+    return (
+      <>
+        {content}
+        <TimerTray />
+      </>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-cream text-forest">
@@ -1010,6 +1009,7 @@ export default function App() {
       <OfflineBanner />
       <CardContext.Provider value={cardContext}>{content}</CardContext.Provider>
       <Footer />
+      <TimerTray />
     </div>
   );
 }
