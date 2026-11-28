@@ -48,12 +48,14 @@ function TilePreview({ category }) {
   )
 }
 
-function CategoryForm({ initial, isNew, takenIds, onSave, onCancel }) {
+// `onDelete`, when given, adds a delete option (only for empty categories).
+function CategoryForm({ initial, isNew, takenIds, onSave, onCancel, onDelete, showHeading = true }) {
   const [form, setForm] = useState(initial)
   const [idEdited, setIdEdited] = useState(false)
   const [customIcon, setCustomIcon] = useState(!iconChoices.includes(initial.icon))
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
+  const [confirmDelete, setConfirmDelete] = useState(false)
   const set = (field, value) => setForm((current) => ({ ...current, [field]: value }))
 
   function changeName(name) {
@@ -63,6 +65,17 @@ function CategoryForm({ initial, isNew, takenIds, onSave, onCancel }) {
   const idProblem = isNew && (!validId(form.id)
     ? 'Use lowercase letters, numbers and single hyphens, like slow-cooker.'
     : takenIds.includes(form.id) ? 'Another category already uses this ID.' : '')
+
+  async function remove() {
+    setStatus('deleting')
+    setError('')
+    try {
+      await onDelete()
+    } catch (err) {
+      setStatus('idle')
+      setError(err.message || 'The category could not be deleted.')
+    }
+  }
 
   async function submit(event) {
     event.preventDefault()
@@ -80,7 +93,7 @@ function CategoryForm({ initial, isNew, takenIds, onSave, onCancel }) {
   return (
     <form onSubmit={submit} className="grid gap-6 rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-7 lg:grid-cols-[minmax(0,1fr)_18rem]">
       <div className="space-y-5">
-        <h2 className="font-serif text-2xl font-semibold text-forest">{isNew ? 'Add a category' : `Edit ${initial.name}`}</h2>
+        {showHeading && <h2 className="font-serif text-2xl font-semibold text-forest">{isNew ? 'Add a category' : `Edit ${initial.name}`}</h2>}
         <div>
           <label htmlFor="category-name" className={labelClass}>Name</label>
           <input id="category-name" required maxLength={60} value={form.name} onChange={(event) => changeName(event.target.value)} className={inputClass} placeholder="Slow cooker" />
@@ -147,8 +160,25 @@ function CategoryForm({ initial, isNew, takenIds, onSave, onCancel }) {
           <button type="submit" disabled={status === 'saving' || Boolean(idProblem)} className={primaryButton}>
             {status === 'saving' ? 'Saving…' : isNew ? 'Add category' : 'Save changes'}
           </button>
-          <button type="button" onClick={onCancel} disabled={status === 'saving'} className={quietButton}>Cancel</button>
+          <button type="button" onClick={onCancel} disabled={status === 'saving' || status === 'deleting'} className={quietButton}>Cancel</button>
         </div>
+        {onDelete && (
+          <div className="border-t border-forest/10 pt-5">
+            {initial.count > 0 ? (
+              <p className="text-xs leading-5 text-forest/50">To delete this category, first move or delete its {initial.count} {initial.count === 1 ? 'recipe' : 'recipes'}.</p>
+            ) : confirmDelete ? (
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-sm text-forest/70">Delete {initial.name} for good?</span>
+                <button type="button" onClick={remove} disabled={status === 'deleting'} className={`${quietButton} text-coral`}>{status === 'deleting' ? 'Deleting…' : 'Delete category'}</button>
+                <button type="button" onClick={() => setConfirmDelete(false)} disabled={status === 'deleting'} className={quietButton}>Keep it</button>
+              </div>
+            ) : (
+              <button type="button" onClick={() => setConfirmDelete(true)} disabled={status === 'saving'} className={`${quietButton} text-coral`}>
+                <Icon name="trash" className="size-4" /> Delete category
+              </button>
+            )}
+          </div>
+        )}
       </div>
       <div>
         <p className={labelClass}>Preview</p>
@@ -208,11 +238,11 @@ function CategoryRow({ category, index, total, busy, onMove, onEdit, onDelete })
 
 const blankCategory = { id: '', name: '', icon: '✦', tint: 'sage', description: '', count: 0 }
 
-// Admin page for adding, editing, reordering and deleting categories.
+// Edit mode for #/categories: add, edit, reorder and delete categories.
 // `categories` carry counts; `onChanged` reloads the collection.
-export function CategoriesPage({ categories, initialEditing, onChanged }) {
+export function CategoriesPage({ categories, onChanged }) {
   const [order, setOrder] = useState(categories)
-  const [editing, setEditing] = useState(initialEditing && categories.some((item) => item.id === initialEditing) ? initialEditing : null)
+  const [editing, setEditing] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -261,10 +291,13 @@ export function CategoriesPage({ categories, initialEditing, onChanged }) {
   const editingCategory = editing === 'new' ? blankCategory : order.find((item) => item.id === editing)
 
   return (
-    <AdminShell crumb={<span className="text-forest">Categories</span>} eyebrow="Admin" title="Categories">
-      <p className="-mt-4 mb-6 max-w-2xl text-sm leading-6 text-forest/65">
-        Categories organize the collection and appear on the home page in this order. A category can be deleted only when it has no recipes.
-      </p>
+    <AdminShell crumb={<><a href="#/categories" className="transition hover:text-forest">Categories</a><span>/</span><span className="text-forest">Edit</span></>} eyebrow="Admin" title="Edit categories">
+      <div className="-mt-4 mb-6 flex flex-wrap items-start justify-between gap-4">
+        <p className="max-w-2xl text-sm leading-6 text-forest/65">
+          Categories organize the collection and appear on the home page in this order. A category can be deleted only when it has no recipes.
+        </p>
+        <a href="#/categories" className={quietButton}>Done</a>
+      </div>
       {editingCategory ? (
         <CategoryForm
           key={editing}
@@ -297,6 +330,34 @@ export function CategoriesPage({ categories, initialEditing, onChanged }) {
           ))}
         </ul>
       </div>
+    </AdminShell>
+  )
+}
+
+// #/category/:id/edit: one category's form, like the recipe editor. Saving or
+// cancelling returns to the category page; deleting goes to #/categories.
+export function CategoryEditPage({ category, onChanged }) {
+  const back = `#/category/${category.id}`
+
+  async function save(form) {
+    await updateCategory(form)
+    await onChanged()
+    window.location.hash = back
+  }
+
+  async function remove() {
+    await deleteCategory(category.id)
+    await onChanged()
+    window.location.hash = '#/categories'
+  }
+
+  return (
+    <AdminShell
+      crumb={<><a href={back} className="transition hover:text-forest">{category.name}</a><span>/</span><span className="text-forest">Edit</span></>}
+      eyebrow="Edit category"
+      title={category.name}
+    >
+      <CategoryForm initial={category} isNew={false} takenIds={[]} onSave={save} onCancel={() => (window.location.hash = back)} onDelete={remove} showHeading={false} />
     </AdminShell>
   )
 }

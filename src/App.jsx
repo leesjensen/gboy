@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { RecipeEditor, SignInPage } from './Admin.jsx';
-import { CategoriesPage } from './Categories.jsx';
+import { CategoriesPage, CategoryEditPage } from './Categories.jsx';
 import { ImportPage } from './Import.jsx';
 import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } from './Offline.jsx';
 import { useOfflineMeta, useOnlineStatus } from './offline.js';
@@ -22,6 +22,7 @@ function withCategoryDefaults(category) {
 
 function parseRoute() {
   const segments = window.location.hash.replace(/^#\/?/, '').split('/').filter(Boolean);
+  if (segments[0] === 'category' && segments[1] && segments[2] === 'edit') return { page: 'category-edit', id: segments[1] };
   if (segments[0] === 'category' && segments[1]) return { page: 'category', id: segments[1], sort: segments[2] };
   if (segments[0] === 'recipe' && segments[1] && segments[2] === 'edit') return { page: 'edit', id: segments[1] };
   if (segments[0] === 'recipe' && segments[1]) return { page: 'recipe', id: segments[1] };
@@ -29,7 +30,7 @@ function parseRoute() {
   if (segments[0] === 'import') return { page: 'import', category: segments[1] };
   if (segments[0] === 'account' || segments[0] === 'admin') return { page: 'account' };
   if (segments[0] === 'offline') return { page: 'offline' };
-  if (segments[0] === 'categories') return { page: 'categories', id: segments[1] };
+  if (segments[0] === 'categories') return { page: 'categories', editing: segments[1] === 'edit' };
   if (segments[0] === 'search') {
     try {
       return { page: 'search', query: decodeURIComponent(segments.slice(1).join('/')) };
@@ -382,6 +383,36 @@ function HomePage({ recipes, allCategories }) {
   );
 }
 
+// #/categories: every category as on the home page; admins can switch to edit mode.
+function CategoriesOverview({ allCategories, canEditCategories }) {
+  return (
+    <main className="mx-auto min-h-[70vh] max-w-7xl px-5 pb-20 pt-8 sm:px-8 sm:pt-12 lg:px-12">
+      <Breadcrumbs>
+        <span className="text-forest">Categories</span>
+      </Breadcrumbs>
+      <div className="mb-9 flex flex-col gap-6 border-b border-forest/10 pb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-10">
+        <div className="max-w-2xl">
+          <p className="mb-2 text-[0.68rem] font-bold uppercase tracking-[0.21em] text-coral">The recipe collection</p>
+          <h1 className="font-serif text-4xl font-semibold tracking-tight text-forest sm:text-5xl">Categories</h1>
+          <p className="mt-3 max-w-xl text-sm leading-6 text-forest/60 sm:text-base">Browse by craving, course, or the kind of day you're having.</p>
+        </div>
+        {canEditCategories && (
+          <a href="#/categories/edit" className="inline-flex w-fit items-center gap-2 rounded-full bg-forest px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-light">
+            <Icon name="edit" className="size-4" /> Edit categories
+          </a>
+        )}
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {allCategories
+          .filter((category) => canEditCategories || category.count)
+          .map((category) => (
+            <CategoryCard key={category.id} category={category} />
+          ))}
+      </div>
+    </main>
+  );
+}
+
 function CategoryPage({ categoryId, initialSort, recipes, categoriesMap, canEdit, canEditCategories }) {
   const category = categoriesMap[categoryId];
   const [selectedSubcategory, setSelectedSubcategory] = useState('All');
@@ -415,7 +446,7 @@ function CategoryPage({ categoryId, initialSort, recipes, categoriesMap, canEdit
         </div>
         <div className="flex flex-wrap items-center gap-3">
           {canEditCategories && category && (
-            <a href={`#/categories/${categoryId}`} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-3 text-sm font-semibold text-forest shadow-sm ring-1 ring-forest/10 transition hover:bg-sage-pale">
+            <a href={`#/category/${categoryId}/edit`} className="inline-flex items-center gap-2 rounded-full bg-forest px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-light">
               <Icon name="edit" className="size-4" /> Edit category
             </a>
           )}
@@ -948,10 +979,14 @@ export default function App() {
   else if (loadError) content = <StatusMessage title="The recipe box is taking a moment." message="Refresh the page to load the collection." />;
   else if (route.page === 'account') content = <SignInPage session={session} canEdit={canEdit} canEditCategories={canEditCategories} onSignOut={signOut} />;
   else if (!recipes) content = <StatusMessage title="Opening the recipe box…" loading />;
-  else if (route.page === 'categories' && !online) content = <StatusMessage title="Editing needs a connection." message="Recipes you’ve downloaded are still here to read." />;
-  else if (route.page === 'categories' && !canEditCategories) {
+  else if (route.page === 'categories' && !route.editing) content = <CategoriesOverview allCategories={allCategories} canEditCategories={canEditCategories} />;
+  else if (['categories', 'category-edit'].includes(route.page) && !online) content = <StatusMessage title="Editing needs a connection." message="Recipes you’ve downloaded are still here to read." />;
+  else if (['categories', 'category-edit'].includes(route.page) && !canEditCategories) {
     content = session ? <StatusMessage title="This account can't edit categories." message="Ask the site owner for admin access to everything." /> : <SignInPage session={session} canEdit={canEdit} onSignOut={signOut} />;
-  } else if (route.page === 'categories') content = <CategoriesPage key={route.id || 'list'} categories={allCategories} initialEditing={route.id} onChanged={loadCollection} />;
+  } else if (route.page === 'categories') content = <CategoriesPage categories={allCategories} onChanged={loadCollection} />;
+  else if (route.page === 'category-edit') {
+    content = categoriesMap[route.id] ? <CategoryEditPage key={route.id} category={categoriesMap[route.id]} onChanged={loadCollection} /> : <NotFound />;
+  }
   else if (route.page === 'search') content = <SearchPage key={route.query} initialQuery={route.query} categoriesMap={categoriesMap} recipesById={recipesById} />;
   else if (route.page === 'home') content = <HomePage recipes={recipes} allCategories={allCategories} />;
   else if (route.page === 'category') content = <CategoryPage key={`${route.id}/${route.sort || ''}`} categoryId={route.id} initialSort={route.sort} recipes={recipes} categoriesMap={categoriesMap} canEdit={canEdit} canEditCategories={canEditCategories} />;

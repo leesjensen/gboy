@@ -68,7 +68,7 @@ export function SignInPage({ session, canEdit, canEditCategories = false, onSign
           <div className="flex flex-wrap gap-3">
             {canEdit && <a href="#/new" className={primaryButton}><Icon name="plus" className="size-4" /> Add a recipe</a>}
             {canEdit && <a href="#/import" className={quietButton}><Icon name="camera" className="size-4" /> Add from a photo</a>}
-            {canEditCategories && <a href="#/categories" className={quietButton}><Icon name="book" className="size-4" /> Manage categories</a>}
+            {canEditCategories && <a href="#/categories" className={quietButton}><Icon name="book" className="size-4" /> Categories</a>}
             <button type="button" onClick={onSignOut} className={quietButton}>Sign out</button>
           </div>
         </div>
