@@ -6,6 +6,7 @@ import {
   resumeTimer, startTimer, stopAlarm, useTimers,
 } from './timers.js'
 import { isHighQuality, useSpeech, voiceDownloadTip, voiceLabel, voiceScore } from './speech.js'
+import { useVoiceCommands } from './voiceCommands.js'
 import { Icon } from './ui.jsx'
 
 const scales = [
@@ -353,6 +354,25 @@ export function CookPage({ recipe, categoryName }) {
     }
   }
 
+  // Spoken commands in the one-at-a-time view.
+  const voice = useVoiceCommands({
+    paused: Boolean(speech.speaking),
+    onCommand: (command) => {
+      if (command === 'next') next()
+      else if (command === 'previous') goTo(current - 1)
+      else if (!step) return
+      else if (command === 'done') setProgress((state) => ({ steps: state.steps.includes(step.index) ? state.steps : [...state.steps, step.index] }))
+      else if (command === 'read') speech.speak(`one-${current}`, [step.text, ...step.notes].join(' '))
+      else if (command === 'timer') {
+        const duration = findDurations(step.text)[0]
+        if (duration) startStepTimer(duration, step)
+      }
+    },
+  })
+  useEffect(() => {
+    if (progress.view !== 'one' && voice.on) voice.stop()
+  })
+
   function startStepTimer(duration, block) {
     const where = block.number ? `Step ${block.number}` : block.section || 'Recipe'
     startTimer({ seconds: duration.seconds, label: `${where} · ${duration.text}`, recipeId: recipe.id, recipeTitle: recipe.title })
@@ -505,15 +525,41 @@ export function CookPage({ recipe, categoryName }) {
       }}
     >
       <div className="mb-4 flex items-center justify-between gap-3">
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-coral">
+        <p className="flex flex-wrap items-center gap-2 text-xs font-bold uppercase tracking-[0.16em] text-coral">
           {step.section && `${step.section} · `}Step {step.number} · {current + 1} of {steps.length}
+          {progress.steps.includes(step.index) && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-forest px-2 py-0.5 text-[0.62rem] tracking-[0.12em] text-white"><Icon name="check" className="size-3" /> Done</span>
+          )}
         </p>
+        <div className="flex items-center gap-2">
+        {voice.supported && (
+          <button type="button" onClick={voice.toggle} aria-pressed={voice.on} aria-label={voice.on ? 'Turn off voice commands' : 'Turn on voice commands'} title={voice.on ? 'Turn off voice commands' : 'Voice commands: say “next”, “back” or “done”'} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${voice.on ? 'bg-coral text-white shadow-sm' : 'text-forest/70 ring-1 ring-forest/12 hover:bg-cream'}`}>
+            {voice.on && voice.state === 'listening' ? <span className="size-2 animate-pulse rounded-full bg-white" /> : <Icon name="mic" className="size-4" />}
+            <span className="hidden sm:inline">{voice.on ? 'Listening' : 'Hands-free'}</span>
+          </button>
+        )}
         {speech.supported && (
           <button type="button" onClick={() => speech.speak(`one-${current}`, step.text)} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${speech.speaking === `one-${current}` ? 'bg-gold-pale text-forest' : 'text-forest/70 ring-1 ring-forest/12 hover:bg-cream'}`}>
             <Icon name="speaker" className="size-4" /> {speech.speaking === `one-${current}` ? 'Stop' : 'Read aloud'}
           </button>
         )}
+        </div>
       </div>
+      {(voice.on || voice.state === 'denied') && (
+        <p className="-mt-1 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-coral-pale/60 px-3.5 py-2 text-sm text-forest/75" aria-live="polite">
+          {voice.heard ? (
+            <span className="font-semibold text-forest">✓ {{ next: 'Next step', previous: 'Previous step', done: 'Marked done', read: 'Reading', timer: 'Timer' }[voice.heard]}</span>
+          ) : voice.state === 'denied' ? (
+            'Voice commands need the microphone. Allow it in your browser’s site settings, then tap Hands-free again.'
+          ) : voice.state === 'offline' ? (
+            'Voice commands need an internet connection in this browser.'
+          ) : voice.state === 'paused' ? (
+            'Paused while reading aloud.'
+          ) : (
+            <>Say <strong>“next”</strong>, <strong>“back”</strong>, <strong>“done”</strong>, <strong>“read it”</strong> or <strong>“start timer”</strong>.</>
+          )}
+        </p>
+      )}
       <p className="flex-1 font-serif text-2xl leading-relaxed text-forest sm:text-3xl">
         <TimedText text={step.text} large onTimer={(duration) => startStepTimer(duration, step)} />
       </p>
