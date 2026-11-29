@@ -68,6 +68,58 @@ function formatSince(time) {
   return `${days} day${days === 1 ? '' : 's'} ago`
 }
 
+const commandLabels = { next: 'Next step', previous: 'Previous step', done: 'Marked done', read: 'Reading', timer: 'Timer' }
+
+// The hands-free panel: what to say, what it's hearing right now, and a
+// details log (recognition events, heard text and how it was read) that can
+// be copied, for working out why commands aren't being picked up.
+function VoiceStatus({ voice }) {
+  const [details, setDetails] = useState(false)
+  const [copied, setCopied] = useState(false)
+  let message
+  if (voice.heard) message = <span className="font-semibold text-forest">✓ {commandLabels[voice.heard]}</span>
+  else if (voice.state === 'denied') message = 'Voice commands need the microphone. Allow it in your browser’s site settings, then tap Hands-free again.'
+  else if (voice.state === 'offline') message = 'Voice commands need an internet connection in this browser.'
+  else if (voice.state === 'paused') message = 'Paused while reading aloud.'
+  else message = <>Say <strong>“next”</strong>, <strong>“back”</strong>, <strong>“done”</strong>, <strong>“read it”</strong> or <strong>“start timer”</strong>.</>
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(voice.logText())
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      setDetails(true)
+    }
+  }
+
+  return (
+    <div className="-mt-1 mb-4 rounded-xl bg-coral-pale/60 px-3.5 py-2 text-sm text-forest/75">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+        <p aria-live="polite">{message}</p>
+        {voice.on && (
+          <button type="button" onClick={() => setDetails((value) => !value)} aria-expanded={details} className="text-xs font-semibold text-forest/50 underline-offset-2 hover:text-forest hover:underline">
+            {details ? 'Hide details' : 'Details'}
+          </button>
+        )}
+      </div>
+      {voice.on && voice.hearing && (
+        <p className="mt-1 truncate text-xs text-forest/55">Hearing: <span className="italic">“{voice.hearing}”</span></p>
+      )}
+      {details && (
+        <div className="mt-2">
+          <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white/80 p-2.5 font-mono text-[0.7rem] leading-5 text-forest/70">
+            {voice.log.length ? voice.log.join('\n') : 'Nothing yet. Say something…'}
+          </pre>
+          <button type="button" onClick={copy} className="mt-1.5 text-xs font-semibold text-forest/60 underline-offset-2 hover:text-forest hover:underline">
+            {copied ? 'Copied' : 'Copy log'}
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 // Asks before tapping does something drastic: the first tap arms the button
 // ("Tap again to clear"), a second within a few seconds acts.
 function ConfirmButton({ onConfirm, children, confirmLabel, className }) {
@@ -744,21 +796,7 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
         )}
         </div>
       </div>
-      {(voice.on || voice.state === 'denied') && (
-        <p className="-mt-1 mb-4 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-xl bg-coral-pale/60 px-3.5 py-2 text-sm text-forest/75" aria-live="polite">
-          {voice.heard ? (
-            <span className="font-semibold text-forest">✓ {{ next: 'Next step', previous: 'Previous step', done: 'Marked done', read: 'Reading', timer: 'Timer' }[voice.heard]}</span>
-          ) : voice.state === 'denied' ? (
-            'Voice commands need the microphone. Allow it in your browser’s site settings, then tap Hands-free again.'
-          ) : voice.state === 'offline' ? (
-            'Voice commands need an internet connection in this browser.'
-          ) : voice.state === 'paused' ? (
-            'Paused while reading aloud.'
-          ) : (
-            <>Say <strong>“next”</strong>, <strong>“back”</strong>, <strong>“done”</strong>, <strong>“read it”</strong> or <strong>“start timer”</strong>.</>
-          )}
-        </p>
-      )}
+      {(voice.on || voice.state === 'denied') && <VoiceStatus voice={voice} />}
       <p className="flex-1 font-serif text-2xl leading-relaxed text-forest sm:text-3xl">
         <TimedText text={step.text} large onTimer={(duration) => startStepTimer(duration, step)} />
       </p>

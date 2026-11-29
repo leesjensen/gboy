@@ -27,50 +27,94 @@ export function parseCommand(transcript) {
   return found ? found[0] : null
 }
 
+function words(transcript) {
+  return transcript.toLowerCase().replace(/[^a-z' ]+/g, ' ').trim().split(/\s+/).filter(Boolean)
+}
+
+const logLimit = 60
+
 // state: 'off' | 'listening' | 'paused' | 'denied' | 'offline' | 'unsupported'.
 // paused: true while GBoy itself is talking, so it doesn't hear itself.
+// Besides acting on commands it reports what it hears (hearing) and keeps a
+// short log of recognition events, so "it says Listening but nothing
+// happens" can be told apart: no sound reaching it, speech heard but not
+// matched, or errors.
 export function useVoiceCommands({ onCommand, paused = false }) {
   const [wanted, setWanted] = useState(false)
   const [state, setState] = useState(voiceCommandsSupported ? 'off' : 'unsupported')
   const [heard, setHeard] = useState(null)
+  const [hearing, setHearing] = useState('')
+  const [log, setLog] = useState([])
   const handler = useRef(onCommand)
   handler.current = onCommand
+
+  const note = (text) => {
+    const time = new Date().toLocaleTimeString(undefined, { hour12: false })
+    setLog((current) => [...current.slice(-(logLimit - 1)), `${time} ${text}`])
+  }
 
   useEffect(() => {
     if (!wanted || !Recognition) return undefined
     if (paused) {
       setState('paused')
+      note('paused (reading aloud)')
       return undefined
     }
     let active = true
     let restart
     let recognition
+    let running = false
     let failed = false
-    // Each result is acted on once, as soon as an interim guess is clear.
-    const acted = new Set()
+    // Some browsers (Chrome on Android especially) keep adding new speech to
+    // the same result ("next … next … back") instead of starting a new one.
+    // So for each result, remember how many words were already handled and
+    // look only at the words added since.
+    let consumed = []
 
     const begin = () => {
-      if (!active || document.visibilityState !== 'visible') return
+      if (!active || running || document.visibilityState !== 'visible') return
+      running = true
+      consumed = []
       recognition = new Recognition()
       recognition.lang = navigator.language?.startsWith('en') ? navigator.language : 'en-US'
       recognition.continuous = true
       recognition.interimResults = true
       recognition.maxAlternatives = 3
-      recognition.onstart = () => active && !failed && setState('listening')
+      recognition.onstart = () => {
+        note(`start (${recognition.lang})`)
+        if (active && !failed) setState('listening')
+      }
+      recognition.onaudiostart = () => note('microphone on')
+      recognition.onsoundstart = () => note('sound detected')
+      recognition.onspeechstart = () => note('speech detected')
+      recognition.onspeechend = () => note('speech ended')
+      recognition.onnomatch = () => note('no match (speech not recognized)')
       recognition.onresult = (event) => {
         failed = false
         setState('listening')
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
-          if (acted.has(index)) continue
           const result = event.results[index]
-          const command = [...result].map((alternative) => parseCommand(alternative.transcript)).find(Boolean)
-          if (!command) continue
-          acted.add(index)
-          setHeard({ command, at: Date.now() })
-          handler.current(command)
+          const alternatives = [...result].map((alternative) => words(alternative.transcript))
+          const main = alternatives[0] || []
+          const done = consumed[index] || 0
+          const fresh = main.slice(done)
+          setHearing(main.slice(-8).join(' '))
+          if (!fresh.length) continue
+          // Any alternative's new words can match ("next" vs "neck").
+          const command = alternatives.map((list) => parseCommand(list.slice(done).join(' '))).find(Boolean)
+          note(`${result.isFinal ? 'final' : 'heard'}: “${fresh.join(' ')}”${command ? ` → ${command}` : fresh.length > 5 ? ' (too long, ignored)' : ''}`)
+          if (command) {
+            consumed[index] = main.length
+            setHeard({ command, at: Date.now() })
+            handler.current(command)
+          } else if (result.isFinal || fresh.length > 5) {
+            // A finished phrase, or conversation: move past it.
+            consumed[index] = main.length
+          }
         }
       }
       recognition.onerror = (event) => {
+        note(`error: ${event.error}${event.message ? ` (${event.message})` : ''}`)
         if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
           active = false
           setWanted(false)
@@ -82,13 +126,16 @@ export function useVoiceCommands({ onCommand, paused = false }) {
       }
       // Browsers end recognition after a pause or a minute; start it again.
       recognition.onend = () => {
-        acted.clear()
+        running = false
+        note('end')
         // After a network error, try again every few seconds instead of at once.
         if (active) restart = setTimeout(begin, failed ? 5000 : 300)
       }
       try {
         recognition.start()
-      } catch {
+      } catch (error) {
+        running = false
+        note(`could not start: ${error.message}`)
         restart = setTimeout(begin, 1000)
       }
     }
@@ -126,7 +173,17 @@ export function useVoiceCommands({ onCommand, paused = false }) {
     on: wanted,
     state,
     heard: heard?.command || null,
-    toggle: () => setWanted((value) => !value),
+    hearing,
+    log,
+    // The log as plain text, with the browser, for sharing.
+    logText: () => [`GBoy voice commands · ${navigator.userAgent}`, ...log].join('\n'),
+    toggle: () => {
+      if (!wanted) {
+        setLog([])
+        setHearing('')
+      }
+      setWanted((value) => !value)
+    },
     stop: () => setWanted(false),
   }
 }
