@@ -107,7 +107,9 @@ function VoiceStatus({ voice }) {
   return (
     <div className="-mt-1 mb-4 rounded-xl bg-coral-pale/60 text-sm text-forest/70">
       <div className="flex min-h-9 items-center gap-2 py-1 pl-3 pr-1">
-        <Icon name="mic" className={`size-4 shrink-0 ${voice.state === 'listening' ? 'text-coral' : 'text-forest/35'}`} />
+        <button type="button" onClick={voice.restart} disabled={!voice.on} aria-label="Restart listening" title="Not responding? Tap to restart listening" className="-ml-1.5 grid size-7 shrink-0 place-items-center rounded-full transition hover:bg-white disabled:pointer-events-none">
+          <Icon name="mic" className={`size-4 ${voice.state === 'listening' ? 'text-coral' : 'text-forest/35'}`} />
+        </button>
         <p className="min-w-0 flex-1 truncate" aria-live="polite">{line}</p>
         {voice.on && (
           <button type="button" onClick={() => setHelp((value) => !value)} aria-expanded={help} aria-label={help ? 'Hide voice commands' : 'Voice commands help'} title="What can I say?" className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition ${help ? 'bg-forest text-white' : 'text-forest/55 ring-1 ring-forest/20 hover:bg-white hover:text-forest'}`}>
@@ -122,7 +124,8 @@ function VoiceStatus({ voice }) {
               <li key={phrase}><strong className="font-semibold text-forest">{phrase}</strong> <span className="text-forest/55">{meaning}</span></li>
             ))}
           </ul>
-          <button type="button" onClick={() => setDetails((value) => !value)} aria-expanded={details} className="mt-1.5 text-xs font-semibold text-forest/45 underline-offset-2 hover:text-forest hover:underline">
+          <p className="mt-1.5 text-xs text-forest/50">Stopped responding? Tap the microphone to restart listening.</p>
+          <button type="button" onClick={() => setDetails((value) => !value)} aria-expanded={details} className="mt-1 text-xs font-semibold text-forest/45 underline-offset-2 hover:text-forest hover:underline">
             {details ? 'Hide troubleshooting log' : 'Not working? Show what it hears'}
           </button>
           {details && (

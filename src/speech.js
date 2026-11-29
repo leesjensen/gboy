@@ -125,8 +125,11 @@ export function useSpeech() {
     say(id, text)
   }
 
+  // Only touches speechSynthesis when something is being read: on iPhone,
+  // cancel() switches the audio over to playback, which can leave voice
+  // commands (speech recognition) deaf.
   function stop() {
-    if (supported) window.speechSynthesis.cancel()
+    if (supported && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) window.speechSynthesis.cancel()
     setSpeaking(null)
   }
 

@@ -82,8 +82,14 @@ export function useVoiceCommands({ onCommand, paused = false }) {
   const [heard, setHeard] = useState(null)
   const [hearing, setHearing] = useState('')
   const [log, setLog] = useState([])
+  const [restarts, setRestarts] = useState(0)
   const handler = useRef(onCommand)
   handler.current = onCommand
+  // Pausing doesn't stop recognition: iPhone Safari often goes deaf when it is
+  // stopped and started again from code. While paused, what it hears is
+  // skipped instead.
+  const pausedRef = useRef(paused)
+  pausedRef.current = paused
 
   const note = (text) => {
     const time = new Date().toLocaleTimeString(undefined, { hour12: false })
@@ -91,12 +97,13 @@ export function useVoiceCommands({ onCommand, paused = false }) {
   }
 
   useEffect(() => {
+    if (!wanted) return
+    setState(paused ? 'paused' : 'listening')
+    note(paused ? 'paused (reading aloud or Done dialog open)' : 'resumed')
+  }, [paused]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
     if (!wanted || !Recognition) return undefined
-    if (paused) {
-      setState('paused')
-      note('paused (reading aloud)')
-      return undefined
-    }
     let active = true
     let restart
     let recognition
@@ -128,7 +135,7 @@ export function useVoiceCommands({ onCommand, paused = false }) {
       recognition.maxAlternatives = 3
       recognition.onstart = () => {
         note(`start (${recognition.lang})`)
-        if (active && !failed) setState('listening')
+        if (active && !failed) setState(pausedRef.current ? 'paused' : 'listening')
       }
       recognition.onaudiostart = () => note('microphone on')
       recognition.onsoundstart = () => note('sound detected')
@@ -137,6 +144,13 @@ export function useVoiceCommands({ onCommand, paused = false }) {
       recognition.onnomatch = () => note('no match (speech not recognized)')
       recognition.onresult = (event) => {
         failed = false
+        if (pausedRef.current) {
+          // Skip (and remember as handled) anything heard while paused.
+          for (let index = event.resultIndex; index < event.results.length; index += 1) {
+            consumed[index] = words(event.results[index][0]?.transcript || '').length
+          }
+          return
+        }
         setState('listening')
         for (let index = event.resultIndex; index < event.results.length; index += 1) {
           const result = event.results[index]
@@ -205,7 +219,7 @@ export function useVoiceCommands({ onCommand, paused = false }) {
         recognition.abort()
       }
     }
-  }, [wanted, paused])
+  }, [wanted, restarts])
 
   useEffect(() => {
     if (!wanted && state !== 'denied' && state !== 'unsupported') setState('off')
@@ -236,5 +250,10 @@ export function useVoiceCommands({ onCommand, paused = false }) {
       setWanted((value) => !value)
     },
     stop: () => setWanted(false),
+    // Starts listening afresh, from a tap (for when a browser goes deaf).
+    restart: () => {
+      note('restarted by tap')
+      setRestarts((count) => count + 1)
+    },
   }
 }
