@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { rememberBrowse } from './browse.js'
 import { useOnlineStatus } from './offline.js'
 import { searchRecipes } from './supabase.js'
-import { Breadcrumbs, Icon, RatingBadge } from './ui.jsx'
+import { Breadcrumbs, CookedBadge, Icon, RatingBadge } from './ui.jsx'
 
 const minLength = 2
 const debounceMs = 250
@@ -102,7 +102,12 @@ export function SearchPage({ initialQuery, categoriesMap, recipesById = {} }) {
                       {category?.name || recipe.category}{recipe.subcategory && ` · ${recipe.subcategory}`}
                     </span>
                     <span className="mt-1 block font-serif text-lg font-semibold leading-snug text-forest group-hover:text-coral"><Highlight text={recipe.title} words={words} /></span>
-                    {rated?.ratingCount > 0 && <RatingBadge average={rated.ratingAverage} count={rated.ratingCount} className="mt-1" />}
+                    {(rated?.ratingCount > 0 || rated?.cookCount > 0) && (
+                      <span className="mt-1 flex items-center gap-3">
+                        <RatingBadge average={rated.ratingAverage} count={rated.ratingCount} />
+                        <CookedBadge people={rated.cookCount} times={rated.cookedCount} />
+                      </span>
+                    )}
                     {recipe.match && <span className="mt-1.5 line-clamp-2 block text-sm leading-6 text-forest/60"><Highlight text={recipe.match} words={words} /></span>}
                   </span>
                   <Icon name="arrow" className="mt-1 size-4 shrink-0 text-forest/35 transition group-hover:translate-x-1 group-hover:text-coral" />

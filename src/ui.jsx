@@ -25,6 +25,7 @@ export function Icon({ name, className = '' }) {
   if (name === 'pause') return <svg {...shared}><path d="M8.5 5.5v13m7-13v13" /></svg>
   if (name === 'pot') return <svg {...shared}><path d="M4 10.5h16v5.5a3.5 3.5 0 0 1-3.5 3.5h-9A3.5 3.5 0 0 1 4 16z" /><path d="M2.5 10.5h19M9 4.5c0 1.2 1 1.6 1 2.8M13.5 4.5c0 1.2 1 1.6 1 2.8" /></svg>
   if (name === 'user') return <svg {...shared}><circle cx="12" cy="8.5" r="3.5" /><path d="M5 19.5a7 7 0 0 1 14 0" /></svg>
+  if (name === 'restart') return <svg {...shared}><path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3L4.5 9" /><path d="M4.5 4.5V9H9" /></svg>
   if (name === 'mic') return <svg {...shared}><rect x="9" y="3.5" width="6" height="11" rx="3" /><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5" /></svg>
   if (name === 'note') return <svg {...shared}><path d="M5.5 4.5h13v9l-5 5.5h-8z" /><path d="M18.5 13.5h-5v5.5M8.5 9h7M8.5 12.5h3.5" /></svg>
   if (name === 'mail') return <svg {...shared}><rect x="3.5" y="5.5" width="17" height="13" rx="2" /><path d="m4.5 7 7.5 6 7.5-6" /></svg>
@@ -72,6 +73,20 @@ export function RatingBadge({ average, count, className = '' }) {
       {formatRating(average)}
       <span className="font-normal text-forest/45">({count})</span>
       <span className="sr-only">{`${formatRating(average)} out of 5 stars from ${count} ${count === 1 ? 'rating' : 'ratings'}`}</span>
+    </span>
+  )
+}
+
+// How many people have finished the recipe in cooking mode (anonymous cooks
+// count once each, since they can't be told apart).
+export function CookedBadge({ people, times, className = '' }) {
+  if (!people) return null
+  const label = `Cooked by ${people} ${people === 1 ? 'person' : 'people'}${times > people ? `, ${times} times in all` : ''}`
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs font-semibold text-forest/70 ${className}`} title={label}>
+      <Icon name="pot" className="size-3.5 text-coral" />
+      {people}
+      <span className="sr-only">{label}</span>
     </span>
   )
 }

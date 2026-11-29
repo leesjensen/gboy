@@ -1,7 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import {
   deleteOfflineRecipe, getOfflineCategories, getOfflineMeta, getOfflineRecipe, getOfflineRecipes, isNetworkError,
-  putOfflineRecipe, saveOfflineCollection, searchOffline, setOfflineRating,
+  putOfflineRecipe, saveOfflineCollection, searchOffline, setOfflineTotals,
 } from './offline.js'
 
 const url = import.meta.env.VITE_SUPABASE_URL
@@ -52,33 +52,44 @@ async function withOfflineFallback(online, offline) {
   }
 }
 
-function toSummary({ id, title, category, subcategory, sourcePage, ratingAverage, ratingCount }) {
-  return { id, title, category, subcategory, sourcePage, ratingAverage, ratingCount }
+function toSummary({ id, title, category, subcategory, sourcePage, ratingAverage, ratingCount, cookedCount, cookCount }) {
+  return { id, title, category, subcategory, sourcePage, ratingAverage, ratingCount, cookedCount: cookedCount || 0, cookCount: cookCount || 0 }
 }
 
-// Rating totals (install/supabase/migrations/*_recipe_ratings.sql) as
-// { [recipeId]: { ratingAverage, ratingCount } }. Unrated recipes are absent.
-async function fetchRatingTotals(tune = asIs) {
+async function fetchStatsTable(table, columns, toTotals, tune) {
   const rows = []
   for (let from = 0; ; from += pageSize) {
-    const page = check(await tune(supabase.from('recipe_rating_stats')
-      .select('recipe_id, rating_count, rating_average').order('recipe_id').range(from, from + pageSize - 1)))
+    const page = check(await tune(supabase.from(table).select(columns).order('recipe_id').range(from, from + pageSize - 1)))
     rows.push(...page)
     if (page.length < pageSize) break
   }
-  return Object.fromEntries(rows.map((row) => [row.recipe_id, { ratingAverage: Number(row.rating_average), ratingCount: row.rating_count }]))
+  return Object.fromEntries(rows.map((row) => [row.recipe_id, toTotals(row)]))
 }
 
-// Ratings are extra: if their totals can't load, recipes still do (unrated).
-function optionalRatingTotals(tune) {
-  return fetchRatingTotals(tune).catch((error) => {
-    console.warn('Rating totals unavailable', error)
+const ratingTotals = (row) => ({ ratingAverage: Number(row.rating_average), ratingCount: row.rating_count })
+const cookingTotals = (row) => ({ cookedCount: row.cooked_count, cookCount: row.cook_count })
+
+// Per-recipe totals as { [recipeId]: { ratingAverage, ratingCount, cookedCount,
+// cookCount } }: ratings (*_recipe_ratings.sql) and cooking history
+// (*_cooking_history.sql). They're extra: if either can't load, recipes still
+// do, as unrated or never cooked.
+async function optionalTotals(tune = asIs) {
+  const optional = (promise, what) => promise.catch((error) => {
+    console.warn(`${what} totals unavailable`, error)
     return {}
   })
+  const [ratings, cooking] = await Promise.all([
+    optional(fetchStatsTable('recipe_rating_stats', 'recipe_id, rating_count, rating_average', ratingTotals, tune), 'Rating'),
+    optional(fetchStatsTable('recipe_cooking_stats', 'recipe_id, cooked_count, cook_count', cookingTotals, tune), 'Cooking'),
+  ])
+  return { ratings, cooking }
 }
 
 const unrated = { ratingAverage: null, ratingCount: 0 }
-const withRatings = (recipes, totals) => recipes.map((recipe) => ({ ...recipe, ...(totals[recipe.id] || unrated) }))
+const uncooked = { cookedCount: 0, cookCount: 0 }
+const withTotals = (recipes, { ratings, cooking }) => recipes.map((recipe) => ({
+  ...recipe, ...(ratings[recipe.id] || unrated), ...(cooking[recipe.id] || uncooked),
+}))
 
 async function fetchAllPages(columns, { size = pageSize, onPage, tune = asIs } = {}) {
   const rows = []
@@ -103,8 +114,8 @@ export async function fetchCategories() {
 export async function fetchRecipeSummaries() {
   return withOfflineFallback(
     async (tune) => {
-      const [recipes, totals] = await Promise.all([fetchAllPages(summaryColumns, { tune }), optionalRatingTotals(tune)])
-      return withRatings(recipes, totals)
+      const [recipes, totals] = await Promise.all([fetchAllPages(summaryColumns, { tune }), optionalTotals(tune)])
+      return withTotals(recipes, totals)
     },
     async () => (await getOfflineRecipes())?.map(toSummary) ?? null,
   )
@@ -121,8 +132,8 @@ export async function fetchRecipe(id) {
 // onProgress(done, total) reports recipes received so far.
 export async function downloadForOffline(onProgress) {
   const categories = check(await supabase.from('categories').select(categoryColumns).order('sort_order'))
-  const [recipes, totals] = await Promise.all([fetchAllPages(detailColumns, { size: 200, onPage: onProgress }), optionalRatingTotals()])
-  await saveOfflineCollection(categories, withRatings(recipes, totals))
+  const [recipes, totals] = await Promise.all([fetchAllPages(detailColumns, { size: 200, onPage: onProgress }), optionalTotals()])
+  await saveOfflineCollection(categories, withTotals(recipes, totals))
   return recipes.length
 }
 
@@ -276,9 +287,35 @@ export async function rateRecipe(recipeId, stars) {
   const { error } = await supabase.rpc('rate_recipe', { p_recipe_id: recipeId, p_stars: stars })
   if (error) throw friendlyError(error)
   const row = check(await supabase.from('recipe_rating_stats').select('rating_count, rating_average').eq('recipe_id', recipeId).maybeSingle())
-  const totals = row ? { ratingAverage: Number(row.rating_average), ratingCount: row.rating_count } : unrated
-  await setOfflineRating(recipeId, totals).catch(() => {})
+  const totals = row ? ratingTotals(row) : unrated
+  await setOfflineTotals(recipeId, totals).catch(() => {})
   return totals
+}
+
+// Records that the cook finished the recipe in cooking mode, with an optional
+// note: under their account when signed in, as anonymous otherwise. Returns
+// the recipe's new { cookedCount, cookCount }.
+export async function recordCooking(recipeId, note) {
+  const { data, error } = await supabase.rpc('record_cooking', { p_recipe_id: recipeId, p_note: note || null })
+  if (error) throw friendlyError(error)
+  const totals = data?.[0] ? cookingTotals(data[0]) : uncooked
+  await setOfflineTotals(recipeId, totals).catch(() => {})
+  return totals
+}
+
+// The signed-in cook's own history for a recipe: { count, lastCooked, notes }
+// with the latest few notes ({ cookedAt, note }), newest first.
+export async function fetchMyCooking(recipeId, userId) {
+  const { data, error, count } = await supabase.from('cooking_history')
+    .select('cooked_at, note', { count: 'exact' })
+    .eq('recipe_id', recipeId).eq('user_id', userId)
+    .order('cooked_at', { ascending: false }).limit(20)
+  if (error) throw error
+  return {
+    count: count ?? data.length,
+    lastCooked: data[0]?.cooked_at || null,
+    notes: data.filter((row) => row.note).slice(0, 3).map((row) => ({ cookedAt: row.cooked_at, note: row.note })),
+  }
 }
 
 // Ranked full-text search (install/supabase/migrations/*_search_recipes.sql).

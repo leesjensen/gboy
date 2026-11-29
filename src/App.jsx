@@ -9,7 +9,8 @@ import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } 
 import { useOfflineMeta, useOnlineStatus } from './offline.js';
 import { SearchPage, searchHref } from './Search.jsx';
 import { canEditRecipes, canManageCategories, fetchCategories, fetchMyRating, fetchRecipe, fetchRecipeSummaries, isConfigured, rateRecipe, rememberSignInReturn, supabase, takeSignInReturn } from './supabase.js';
-import { Breadcrumbs, Icon, RatingBadge, StarInput, Stars, formatRating } from './ui.jsx';
+import { Breadcrumbs, CookedBadge, Icon, RatingBadge, StarInput, Stars, formatRating } from './ui.jsx';
+import { formatAgo, formatDate, useMyCooking } from './cooked.js';
 
 // Used when a category has no styling yet (or an offline copy predates it).
 const defaultCategoryDetails = { icon: '✦', tint: 'sage', description: '' };
@@ -253,8 +254,11 @@ function RecipeCard({ recipe }) {
         </div>
         <h3 className="font-serif text-[1.16rem] font-semibold leading-snug text-forest transition group-hover:text-coral">{recipe.title}</h3>
         <div className="mt-auto flex items-center justify-between pt-4 text-xs text-forest/50">
-          {recipe.ratingCount ? (
-            <RatingBadge average={recipe.ratingAverage} count={recipe.ratingCount} />
+          {recipe.ratingCount || recipe.cookCount ? (
+            <span className="flex items-center gap-3">
+              <RatingBadge average={recipe.ratingAverage} count={recipe.ratingCount} />
+              <CookedBadge people={recipe.cookCount} times={recipe.cookedCount} />
+            </span>
           ) : (
             <span className="flex items-center gap-1.5">
               <Icon name="book" className="size-3.5" /> In the collection
@@ -634,6 +638,43 @@ function RecipeNav({ recipe, recipes, categoryName }) {
   );
 }
 
+// Beside "Start cooking": when you last finished this recipe and how often,
+// plus your latest notes about it.
+function MyCooking({ recipeId, userId }) {
+  const mine = useMyCooking(recipeId, userId);
+  const [open, setOpen] = useState(false);
+  if (!mine?.count) {
+    return <span className="text-xs leading-5 text-forest/50">Keeps your screen on, with checklists, timers, and one step at a time.</span>;
+  }
+  return (
+    <div className="min-w-0 text-sm leading-6 text-forest/65">
+      <p>
+        You last cooked this <strong className="font-semibold text-forest" title={formatDate(mine.lastCooked)}>{formatAgo(mine.lastCooked)}</strong>
+        <span className="text-forest/45"> · {mine.count === 1 ? 'once' : `${mine.count} times`}</span>
+        {mine.notes.length > 0 && (
+          <>
+            <span className="text-forest/45"> · </span>
+            <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="inline-flex items-center gap-1 font-semibold text-forest/65 underline-offset-2 transition hover:text-forest hover:underline">
+              {open ? 'Hide notes' : `Your notes (${mine.notes.length})`}
+              <Icon name="chevron" className={`size-3.5 transition ${open ? 'rotate-180' : ''}`} />
+            </button>
+          </>
+        )}
+      </p>
+      {open && mine.notes.length > 0 && (
+        <ul className="mt-1.5 space-y-1">
+          {mine.notes.map((item) => (
+            <li key={item.cookedAt} className="flex gap-2 text-forest/60">
+              <Icon name="note" className="mt-1 size-4 shrink-0 text-forest/35" />
+              <span><span className="text-forest/40">{formatDate(item.cookedAt)}:</span> <span className="italic">{item.note}</span></span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, onRated }) {
   const category = categoriesMap[recipe.category];
   const categoryName = category?.name || recipe.category;
@@ -674,10 +715,18 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
           </div>
           <h1 className="max-w-4xl font-serif text-4xl font-semibold leading-[1.08] tracking-tight text-forest sm:text-5xl lg:text-[3.55rem]">{recipe.title}</h1>
           {recipe.source && <p className="mt-3 max-w-3xl font-serif text-lg italic leading-snug text-forest/65 sm:text-xl">From {recipe.source}</p>}
-          <button type="button" onClick={() => document.getElementById('rate-recipe')?.scrollIntoView({ behavior: 'smooth' })} className="mt-4 flex items-center gap-2 text-sm text-forest/60 transition hover:text-forest">
-            <Stars value={rating.ratingAverage || 0} className="size-4" />
-            {ratingSummary(rating.ratingAverage, rating.ratingCount)}
-          </button>
+          <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-forest/60">
+            <button type="button" onClick={() => document.getElementById('rate-recipe')?.scrollIntoView({ behavior: 'smooth' })} className="flex items-center gap-2 transition hover:text-forest">
+              <Stars value={rating.ratingAverage || 0} className="size-4" />
+              {ratingSummary(rating.ratingAverage, rating.ratingCount)}
+            </button>
+            {rating.cookCount > 0 && (
+              <span className="flex items-center gap-1.5" title={rating.cookedCount > rating.cookCount ? `${rating.cookedCount} times in all` : undefined}>
+                <Icon name="pot" className="size-4 text-coral" />
+                Cooked by {rating.cookCount} {rating.cookCount === 1 ? 'person' : 'people'}
+              </span>
+            )}
+          </div>
           <p className="mt-2 flex items-center gap-2 text-sm text-forest/50">
             <Icon name="book" className="size-4" /> Giant Book of Yum
             {recipe.sourcePage && (
@@ -701,7 +750,7 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
             <a href={`#/recipe/${recipe.id}/cook`} className="inline-flex items-center gap-2.5 rounded-full bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-forest/15 transition hover:bg-forest-light">
               <Icon name="pot" className="size-5" /> Start cooking
             </a>
-            <span className="text-xs leading-5 text-forest/50">Keeps your screen on, with checklists, timers, and one step at a time.</span>
+            <MyCooking recipeId={recipe.id} userId={userId} />
           </div>
 
           {hasStructuredParts ? (
@@ -1023,7 +1072,7 @@ export default function App() {
   else if (detail.recipe === undefined) content = <StatusMessage title="Finding the recipe…" loading />;
   else if (!detail.recipe) content = <NotFound />;
   else if (route.page === 'edit') content = <RecipeEditor key={`${detail.recipe.id}-${recipeVersion}`} recipe={detail.recipe} categories={categories} summaries={recipes} onSaved={handleSaved} onDeleted={handleDeleted} />;
-  else if (route.page === 'cook') content = <CookPage key={detail.recipe.id} recipe={detail.recipe} categoryName={categoriesMap[detail.recipe.category]?.name || detail.recipe.category} />;
+  else if (route.page === 'cook') content = <CookPage key={detail.recipe.id} recipe={detail.recipe} categoryName={categoriesMap[detail.recipe.category]?.name || detail.recipe.category} userId={userId} onRated={handleRated} onCooked={handleRated} />;
   else content = <RecipePage recipe={detail.recipe} recipes={recipes} categoriesMap={categoriesMap} canEdit={canEdit} rating={recipesById[detail.recipe.id] || {}} userId={userId} onRated={handleRated} />;
 
   // Cooking mode is full screen: its own top bar, no site header or footer.

@@ -7,7 +7,9 @@ import {
 } from './timers.js'
 import { isHighQuality, useSpeech, voiceDownloadTip, voiceLabel, voiceScore } from './speech.js'
 import { useVoiceCommands } from './voiceCommands.js'
-import { Icon } from './ui.jsx'
+import { noteLocalCooked } from './cooked.js'
+import { fetchMyRating, rateRecipe, recordCooking } from './supabase.js'
+import { Icon, StarInput } from './ui.jsx'
 
 const scales = [
   { value: 0.5, label: '½×' },
@@ -19,22 +21,203 @@ const scales = [
 
 // Progress for one recipe, kept on this device: checked ingredients and
 // steps, the current step, the serving scale, and the steps view.
+// How long checkmarks are kept between visits. A session older than this is
+// a past meal, so the next visit starts fresh (servings and view are kept).
+function hasProgress(state) {
+  return state.ingredients.length > 0 || state.steps.length > 0 || state.current > 0
+}
+
+// Returns [progress, set, reset, resumedAt]. Progress stays until the cook
+// finishes, cancels or starts over. resumedAt is when the progress picked up
+// on opening was last changed (null if starting fresh).
 function useCookingProgress(recipeId) {
   const key = `gboy-cooking:${recipeId}`
   const blank = { ingredients: [], steps: [], current: 0, scale: 1, view: 'all' }
-  const [progress, setProgress] = useState(() => {
+  const [initial] = useState(() => {
     try {
-      return { ...blank, ...JSON.parse(localStorage.getItem(key) || '{}') }
+      const saved = { ...blank, ...JSON.parse(localStorage.getItem(key) || '{}') }
+      return { progress: saved, resumedAt: hasProgress(saved) ? saved.savedAt || null : null }
     } catch {
-      return blank
+      return { progress: blank, resumedAt: null }
     }
   })
+  const [progress, setProgress] = useState(initial.progress)
   useEffect(() => {
     localStorage.setItem(key, JSON.stringify(progress))
   }, [key, progress])
-  const set = (change) => setProgress((current) => ({ ...current, ...change(current) }))
-  const reset = () => setProgress((current) => ({ ...blank, scale: current.scale, view: current.view }))
-  return [progress, set, reset]
+  const set = (change) => setProgress((current) => ({ ...current, ...change(current), savedAt: Date.now() }))
+  const reset = () => {
+    setProgress((current) => {
+      const next = { ...blank, scale: current.scale, view: current.view }
+      // Written now too, in case the page is left before React saves it.
+      localStorage.setItem(key, JSON.stringify(next))
+      return next
+    })
+  }
+  return [progress, set, reset, initial.resumedAt]
+}
+
+// "5 minutes ago", "2 hours ago", "3 days ago".
+function formatSince(time) {
+  const minutes = Math.round((Date.now() - time) / 60000)
+  if (minutes < 1) return 'just now'
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? '' : 's'} ago`
+  const hours = Math.round(minutes / 60)
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`
+  const days = Math.round(hours / 24)
+  return `${days} day${days === 1 ? '' : 's'} ago`
+}
+
+// Asks before tapping does something drastic: the first tap arms the button
+// ("Tap again to clear"), a second within a few seconds acts.
+function ConfirmButton({ onConfirm, children, confirmLabel, className }) {
+  const [armed, setArmed] = useState(false)
+  useEffect(() => {
+    if (!armed) return undefined
+    const timer = setTimeout(() => setArmed(false), 3500)
+    return () => clearTimeout(timer)
+  }, [armed])
+  return (
+    <button type="button" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))} className={`${className} ${armed ? 'bg-coral text-white ring-coral' : ''}`}>
+      {armed ? confirmLabel : children}
+    </button>
+  )
+}
+
+// What "Done" asks: finished (saved to the cooking history, with an optional
+// note and rating), come back later (keep the checkmarks), or cancel (clear
+// them, nothing saved). stage: 'choose' | 'finish'.
+function DoneDialog({ recipe, stage, setStage, userId, onClose, onCancelCooking, onLater, onFinished, onRated }) {
+  const [note, setNote] = useState('')
+  const [stars, setStars] = useState(undefined) // undefined = loading/unknown
+  const [savedStars, setSavedStars] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const dialog = useRef(null)
+
+  useEffect(() => {
+    const onKey = (event) => event.key === 'Escape' && !saving && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose, saving])
+  useEffect(() => {
+    dialog.current?.querySelector('[data-autofocus]')?.focus()
+  }, [stage])
+  useEffect(() => {
+    if (!userId) return undefined
+    let cancelled = false
+    fetchMyRating(recipe.id, userId)
+      .then((value) => {
+        if (cancelled) return
+        setStars(value)
+        setSavedStars(value)
+      })
+      .catch(() => !cancelled && setStars(null))
+    return () => {
+      cancelled = true
+    }
+  }, [recipe.id, userId])
+
+  async function finish() {
+    setSaving(true)
+    setError('')
+    try {
+      const totals = await recordCooking(recipe.id, note.trim())
+      noteLocalCooked(recipe.id)
+      if (userId && stars && stars !== savedStars) {
+        try {
+          onRated(recipe.id, await rateRecipe(recipe.id, stars))
+        } catch {
+          // The cooking is saved; the rating can be set on the recipe page.
+        }
+      }
+      onFinished(totals)
+    } catch (err) {
+      setSaving(false)
+      setError(navigator.onLine === false
+        ? 'You’re offline, so this couldn’t be saved. Try again when you’re connected, or choose “Come back later” to keep your place.'
+        : err.message || 'This couldn’t be saved. Try again in a moment.')
+    }
+  }
+
+  const option = 'flex w-full items-start gap-3.5 rounded-2xl p-4 text-left ring-1 transition'
+  return createPortal(
+    <div className="fixed inset-0 z-50 grid place-items-center bg-forest/40 p-4 backdrop-blur-sm" onPointerDown={(event) => event.target === event.currentTarget && !saving && onClose()}>
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="done-dialog-title" className="max-h-[calc(100vh-2rem)] w-full max-w-md overflow-y-auto rounded-[1.65rem] bg-cream p-5 shadow-2xl sm:p-6">
+        {stage === 'choose' ? (
+          <>
+            <div className="mb-4 flex items-start justify-between gap-3">
+              <div>
+                <h2 id="done-dialog-title" className="font-serif text-2xl font-semibold text-forest">Done cooking?</h2>
+                <p className="mt-1 text-sm text-forest/60">{recipe.title}</p>
+              </div>
+              <button type="button" onClick={onClose} aria-label="Keep cooking" className="grid size-9 shrink-0 place-items-center rounded-full text-forest/50 transition hover:bg-white hover:text-forest">
+                <Icon name="close" className="size-4" />
+              </button>
+            </div>
+            <div className="space-y-2.5">
+              <button type="button" data-autofocus onClick={() => setStage('finish')} className={`${option} bg-forest text-white ring-forest hover:bg-forest-light`}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-forest"><Icon name="check" className="size-5" /></span>
+                <span>
+                  <span className="block font-semibold">I finished it</span>
+                  <span className="block text-sm text-white/70">Add it to your cooking history, with a note and rating if you like.</span>
+                </span>
+              </button>
+              <button type="button" onClick={onLater} className={`${option} bg-white text-forest ring-forest/10 hover:ring-forest/30`}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-sage-pale"><Icon name="pause" className="size-4" /></span>
+                <span>
+                  <span className="block font-semibold">Come back later</span>
+                  <span className="block text-sm text-forest/60">Keep your checkmarks and place for next time.</span>
+                </span>
+              </button>
+              <button type="button" onClick={onCancelCooking} className={`${option} bg-white text-forest ring-forest/10 hover:ring-coral/40`}>
+                <span className="grid size-9 shrink-0 place-items-center rounded-full bg-coral-pale text-coral"><Icon name="close" className="size-4" /></span>
+                <span>
+                  <span className="block font-semibold">Cancel cooking</span>
+                  <span className="block text-sm text-forest/60">Clear the checkmarks. Nothing is saved.</span>
+                </span>
+              </button>
+            </div>
+            <button type="button" onClick={onClose} className="mt-4 w-full rounded-full py-2.5 text-sm font-semibold text-forest/60 transition hover:text-forest">Keep cooking</button>
+          </>
+        ) : (
+          <>
+            <h2 id="done-dialog-title" className="font-serif text-2xl font-semibold text-forest">Nicely done!</h2>
+            <p className="mt-1 text-sm text-forest/60">How did the {recipe.title} turn out?</p>
+            {userId ? (
+              <div className="mt-5">
+                <p className="text-xs font-bold uppercase tracking-[0.14em] text-forest/50">Your rating</p>
+                <div className="mt-1">
+                  <StarInput value={stars ?? null} onChange={setStars} disabled={stars === undefined || saving} />
+                </div>
+              </div>
+            ) : (
+              <p className="mt-4 rounded-xl bg-white px-3.5 py-2.5 text-sm text-forest/60 ring-1 ring-forest/8">You’re not signed in, so this is saved anonymously and remembered on this device. Sign in next time to rate recipes and keep your notes.</p>
+            )}
+            <label className="mt-5 block">
+              <span className="text-xs font-bold uppercase tracking-[0.14em] text-forest/50">Notes <span className="font-semibold normal-case tracking-normal text-forest/40">(optional)</span></span>
+              <textarea
+                data-autofocus
+                value={note}
+                onChange={(event) => setNote(event.target.value.slice(0, 2000))}
+                rows={4}
+                placeholder="Doubled the garlic, baked 5 minutes longer…"
+                className="mt-1.5 w-full resize-y rounded-xl border border-forest/12 bg-white px-3.5 py-2.5 text-base text-forest outline-none placeholder:text-forest/35 focus:border-forest/40"
+              />
+            </label>
+            {error && <p className="mt-3 rounded-xl bg-coral-pale px-3.5 py-2.5 text-sm text-forest" role="alert">{error}</p>}
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <button type="button" onClick={() => setStage('choose')} disabled={saving} className="rounded-full px-4 py-2.5 text-sm font-semibold text-forest/65 transition hover:text-forest disabled:opacity-40">Back</button>
+              <button type="button" onClick={finish} disabled={saving} className="inline-flex items-center gap-2 rounded-full bg-forest px-6 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-light disabled:opacity-60">
+                <Icon name="check" className="size-4" /> {saving ? 'Saving…' : 'Save and finish'}
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  )
 }
 
 // Keeps the screen awake while mounted. The browser drops the lock whenever
@@ -297,7 +480,7 @@ function IngredientList({ items, checked, scale, onToggle, highlighted = [] }) {
   )
 }
 
-export function CookPage({ recipe, categoryName }) {
+export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
   const { ingredientColumn, directionColumn } = useMemo(
     () => recipeColumns(recipe.blocks.filter((block) => block.type !== 'meta')),
     [recipe.blocks],
@@ -320,26 +503,38 @@ export function CookPage({ recipe, categoryName }) {
   // Ingredients each step uses, highlighted while that step is selected.
   const stepIngredients = useMemo(() => ingredientsForSteps(ingredientColumn, steps), [ingredientColumn, steps])
 
-  const [progress, setProgress, resetProgress] = useCookingProgress(recipe.id)
+  const [progress, setProgress, resetProgress, resumedAt] = useCookingProgress(recipe.id)
+  const [showResume, setShowResume] = useState(Boolean(resumedAt))
+  const allDone = steps.length > 0 && steps.every((item) => progress.steps.includes(item.index))
+  const [ending, setEnding] = useState(null) // the Done dialog: null | 'choose' | 'finish'
+  const startOver = () => {
+    speech.stop()
+    resetProgress()
+  }
+  const leave = () => {
+    speech.stop()
+    window.location.hash = `#/recipe/${recipe.id}`
+  }
   const [panel, setPanel] = useState('steps')
   const wakeLock = useWakeLock()
   const speech = useSpeech()
   const swipeStart = useRef(null)
-  const current = Math.min(progress.current, Math.max(steps.length, 0))
-  const finished = current >= steps.length
+  const current = Math.max(0, Math.min(progress.current, steps.length - 1))
   const step = steps[current]
-  const highlighted = finished ? [] : stepIngredients[current] || []
+  const highlighted = stepIngredients[current] || []
 
   const toggle = (list, index) => setProgress((state) => ({
     [list]: state[list].includes(index) ? state[list].filter((item) => item !== index) : [...state[list], index],
   }))
   const goTo = (next) => {
     speech.stop()
-    setProgress(() => ({ current: Math.max(0, Math.min(steps.length, next)) }))
+    setProgress(() => ({ current: Math.max(0, Math.min(steps.length - 1, next)) }))
   }
+  // Marks the step done and moves on; after the last step, asks to finish.
   const next = () => {
     if (step) setProgress((state) => ({ steps: state.steps.includes(step.index) ? state.steps : [...state.steps, step.index] }))
-    goTo(current + 1)
+    if (current >= steps.length - 1) setEnding('finish')
+    else goTo(current + 1)
   }
 
   // Marks a step done (or not). Finishing the selected step moves the
@@ -350,7 +545,7 @@ export function CookPage({ recipe, categoryName }) {
     toggle('steps', index)
     if (!wasDone && position === current) {
       const after = steps.findIndex((item, at) => at > position && !progress.steps.includes(item.index))
-      goTo(after === -1 ? steps.length : after)
+      if (after !== -1) goTo(after)
     }
   }
 
@@ -501,18 +696,7 @@ export function CookPage({ recipe, categoryName }) {
     </ol>
   )
 
-  const oneStep = finished ? (
-    <div className="grid min-h-72 place-items-center rounded-[1.65rem] bg-white p-8 text-center shadow-sm ring-1 ring-forest/8">
-      <div>
-        <p className="font-serif text-4xl font-semibold text-forest">All done. Enjoy!</p>
-        <p className="mt-3 text-sm text-forest/60">You worked through all {steps.length} steps.</p>
-        <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <button type="button" onClick={() => goTo(steps.length - 1)} className="rounded-full px-4 py-2.5 text-sm font-semibold text-forest/70 ring-1 ring-forest/12 transition hover:bg-cream">Back to the last step</button>
-          <a href={`#/recipe/${recipe.id}`} className="rounded-full bg-forest px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-forest-light">Finish cooking</a>
-        </div>
-      </div>
-    </div>
-  ) : (
+  const oneStep = !step ? null : (
     <div
       className="flex min-h-72 flex-col rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-8"
       onTouchStart={(event) => (swipeStart.current = event.touches[0].clientX)}
@@ -622,9 +806,9 @@ export function CookPage({ recipe, categoryName }) {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8 lg:px-12">
           {/* Title row; on narrow screens the controls wrap below it. */}
           <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
-            <a href={`#/recipe/${recipe.id}`} className="inline-flex shrink-0 items-center gap-2 rounded-full bg-forest px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-light">
-              <Icon name="close" className="size-4" /> Done
-            </a>
+            <button type="button" onClick={() => setEnding('choose')} title="Finish, come back later, or cancel" className={`inline-flex shrink-0 items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold shadow-sm transition ${allDone ? 'bg-gold text-forest ring-4 ring-gold/30 hover:bg-gold/90' : 'bg-forest text-white hover:bg-forest-light'}`}>
+              <Icon name={allDone ? 'check' : 'close'} className="size-4" /> Done
+            </button>
             <div className="min-w-0 flex-1">
               <p className="truncate text-[0.62rem] font-bold uppercase tracking-[0.16em] text-coral">Cooking · {categoryName}</p>
               <h1 className="truncate font-serif text-lg font-semibold text-forest sm:text-xl">{recipe.title}</h1>
@@ -637,6 +821,11 @@ export function CookPage({ recipe, categoryName }) {
               {scales.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
             </select>
           </label>
+          {hasProgress(progress) && (
+            <ConfirmButton onConfirm={() => { startOver(); setShowResume(false) }} confirmLabel="Tap again to clear" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-forest/70 ring-1 ring-forest/15 transition hover:bg-white">
+              <Icon name="restart" className="size-4" /> Start over
+            </ConfirmButton>
+          )}
           <TimerMenu onStart={(seconds, label) => startTimer({ seconds, label, recipeId: recipe.id, recipeTitle: recipe.title })} />
           <VoiceMenu speech={speech} />
           {wakeLock.state === 'on' && (
@@ -654,6 +843,18 @@ export function CookPage({ recipe, categoryName }) {
       </header>
 
       <main className="mx-auto max-w-7xl px-4 pb-36 pt-5 sm:px-8 lg:px-12">
+        {showResume && hasProgress(progress) && (
+          <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-gold-pale/70 px-4 py-3 text-sm text-forest ring-1 ring-gold/40" role="status">
+            <p className="min-w-0 flex-1">
+              <strong className="font-semibold">Picking up where you left off</strong>
+              <span className="text-forest/65"> · {doneCount} of {steps.length} steps done{progress.ingredients.length ? `, ${progress.ingredients.length} ingredients gathered` : ''}, {formatSince(resumedAt)}</span>
+            </p>
+            <div className="flex items-center gap-2">
+              <button type="button" onClick={() => { startOver(); setShowResume(false) }} className="rounded-full bg-forest px-4 py-2 text-sm font-semibold text-white transition hover:bg-forest-light">Start fresh</button>
+              <button type="button" onClick={() => setShowResume(false)} className="rounded-full px-3.5 py-2 text-sm font-semibold text-forest/70 ring-1 ring-forest/15 transition hover:bg-white">Keep going</button>
+            </div>
+          </div>
+        )}
         <div className="mb-4 flex rounded-full bg-white p-1 shadow-sm ring-1 ring-forest/8 lg:hidden" role="group" aria-label="Show">
           {[['ingredients', `Ingredients (${ingredientCount})`], ['steps', `Steps${steps.length ? ` (${doneCount}/${steps.length})` : ''}`]].map(([value, label]) => (
             <button key={value} type="button" aria-pressed={panel === value} onClick={() => setPanel(value)} className={`flex-1 rounded-full px-4 py-2.5 text-sm font-semibold transition ${panel === value ? 'bg-forest text-white' : 'text-forest/65'}`}>
@@ -665,14 +866,27 @@ export function CookPage({ recipe, categoryName }) {
           <div className={`${panel === 'ingredients' ? '' : 'hidden'} lg:sticky lg:top-24 lg:block`}>{ingredientsPanel}</div>
           <div className={`${panel === 'steps' ? '' : 'hidden'} lg:block`}>{stepsPanel}</div>
         </div>
-        {(progress.ingredients.length > 0 || progress.steps.length > 0 || progress.current > 0) && (
-          <div className="mt-8 text-center">
-            <button type="button" onClick={() => { speech.stop(); resetProgress() }} className="text-sm font-semibold text-forest/50 underline-offset-2 hover:text-forest hover:underline">
-              Start over (clear checkmarks)
-            </button>
-          </div>
-        )}
       </main>
+      {ending && (
+        <DoneDialog
+          recipe={recipe}
+          stage={ending}
+          setStage={setEnding}
+          userId={userId}
+          onRated={onRated}
+          onClose={() => setEnding(null)}
+          onLater={leave}
+          onCancelCooking={() => {
+            startOver()
+            leave()
+          }}
+          onFinished={(totals) => {
+            onCooked?.(recipe.id, totals)
+            startOver()
+            leave()
+          }}
+        />
+      )}
     </div>
   )
 }
