@@ -16,7 +16,12 @@ export const voiceCommandsSupported = Boolean(Recognition)
 // right?") is ignored.
 //   check: check off the current step and stay on it
 //   done:  finished cooking (opens the Done dialog)
+//   close: dismiss a ringing timer, or cancel the only running one. Comes
+//          before "timer", which matches any phrase with "timer" in it.
+//   stop:  a bare "stop" (or "quiet") only silences a ringing timer.
 const commands = [
+  ['close', /\b((close|dismiss|cancel|clear|end|stop|silence|turn off|kill)( the| that| this| my)? (timer|alarm|beeping|beeper)s?|(timer|alarm)s? off)\b/],
+  ['stop', /^(ok(ay)? )?(stop|quiet|be quiet|shush|hush|stop it|stop that|enough)( please)?$/],
   ['timer', /\b(start|set)? ?(the |a |an )?([a-z0-9. -]+ )?timer\b/],
   ['previous', /\b(previous|go back|back|last step)\b/],
   ['next', /\b(next|go on|forward|continue|keep going)\b/],

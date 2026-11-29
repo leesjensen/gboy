@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { findDurations, formatClock, ingredientsForSteps, recipeColumns, scaleIngredient } from './cooking.js'
 import {
   addMinute, checkFinished, notificationState, pauseTimer, remainingSeconds, removeTimer, requestNotifications,
-  resumeTimer, startTimer, stopAlarm, useTimers,
+  getTimers, resumeTimer, startTimer, stopAlarm, useTimers,
 } from './timers.js'
 import { isHighQuality, useSpeech, voiceDownloadTip, voiceLabel, voiceScore } from './speech.js'
 import { useVoiceCommands } from './voiceCommands.js'
@@ -73,7 +73,8 @@ const voiceHelp = [
   ['“back”', 'previous step'],
   ['“check it off”', 'check off this step, stay here'],
   ['“read it”', 'read the step aloud'],
-  ['“start timer 10”', 'a 10-minute timer (or “start timer” for the step’s time)'],
+  ['“start timer 10”', 'a 10-minute timer (“1 hour 30 minutes”, “45 seconds” work too)'],
+  ['“close timer”', 'dismiss a ringing timer, or cancel the only one running (“stop” silences a ringing one)'],
   ['“done”', 'finish, come back later, or cancel'],
 ]
 
@@ -655,6 +656,21 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
         goTo(current - 1)
         return 'Previous step'
       }
+      if (command === 'close' || command === 'stop') {
+        const now = Date.now()
+        const all = getTimers()
+        const ringing = all.filter((timer) => timer.endAt && timer.endAt <= now)
+        if (ringing.length) {
+          ringing.forEach((timer) => removeTimer(timer.id))
+          return ringing.length === 1 ? 'Timer closed' : `${ringing.length} timers closed`
+        }
+        if (command === 'stop') return null
+        if (all.length === 1) {
+          removeTimer(all[0].id)
+          return `Cancelled the ${formatClock(remainingSeconds(all[0], now))} timer`
+        }
+        return all.length ? 'More than one timer is running. Tap × on the one to cancel.' : 'No timers running'
+      }
       if (!step) return null
       if (command === 'check') {
         setProgress((state) => ({ steps: state.steps.includes(step.index) ? state.steps : [...state.steps, step.index] }))
@@ -665,14 +681,10 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
         return 'Reading the step'
       }
       if (command === 'timer') {
-        if (detail.seconds) {
-          startTimer({ seconds: detail.seconds, label: `Step ${step.number} · ${formatClock(detail.seconds)}`, recipeId: recipe.id, recipeTitle: recipe.title })
-          return `Timer started: ${formatClock(detail.seconds)}`
-        }
-        const duration = findDurations(step.text)[0]
-        if (!duration) return 'Say how long, like “start timer 10”'
-        startStepTimer(duration, step)
-        return `Timer started: ${duration.text}`
+        // Only an explicit length; never a guess from the step's text.
+        if (!detail.seconds) return 'Say how long, like “start timer 10”'
+        startTimer({ seconds: detail.seconds, label: `Step ${step.number} · ${formatClock(detail.seconds)}`, recipeId: recipe.id, recipeTitle: recipe.title })
+        return `Timer started: ${formatClock(detail.seconds)}`
       }
       return null
     },

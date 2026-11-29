@@ -26,6 +26,11 @@ function commit(next) {
 
 const update = (id, change) => commit(timers.map((timer) => (timer.id === id ? { ...timer, ...change(timer) } : timer)))
 
+// The current timers (for voice commands, which act outside React).
+export function getTimers() {
+  return timers
+}
+
 export function remainingSeconds(timer, now = Date.now()) {
   return timer.endAt ? (timer.endAt - now) / 1000 : timer.remaining
 }
