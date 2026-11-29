@@ -1,34 +1,66 @@
 // Hands-free cooking: listens for a few short spoken commands ("next",
-// "back", "done", "read it", "start timer"). It pauses while GBoy reads aloud,
-// so it never hears its own voice (which is also why there is no "stop") using the browser's speech
-// recognition. Chrome sends the audio to Google to recognize it, so it needs a
-// connection; Safari on iPhone and iPad uses Apple's. Firefox has none.
+// "back", "check it off", "done", "read it", "start timer 10") using the
+// browser's speech recognition. It pauses while GBoy reads aloud, so it never
+// hears its own voice (which is also why there is no "stop"). Chrome sends
+// the audio to Google to recognize it, so it needs a connection; Safari on
+// iPhone and iPad uses Apple's. Firefox has none.
 import { useEffect, useRef, useState } from 'react'
+import { findDurations } from './cooking.js'
 
 const Recognition = typeof window !== 'undefined' ? window.SpeechRecognition || window.webkitSpeechRecognition : undefined
 
 export const voiceCommandsSupported = Boolean(Recognition)
 
-// Phrases for each command. Only short utterances count (see parseCommand),
-// so kitchen conversation ("the cake is done already, right?") is ignored.
+// Phrases for each command, checked in order. Only short utterances count
+// (see parseCommand), so kitchen conversation ("the cake is done already,
+// right?") is ignored.
+//   check: check off the current step and stay on it
+//   done:  finished cooking (opens the Done dialog)
 const commands = [
+  ['timer', /\b(start|set)? ?(the |a |an )?([a-z0-9. -]+ )?timer\b/],
   ['previous', /\b(previous|go back|back|last step)\b/],
   ['next', /\b(next|go on|forward|continue|keep going)\b/],
-  ['done', /\b(mark (it |this |that |the step |step )?(done|complete|finished)|done|finished|complete|check (it |that )?off)\b/],
-  ['timer', /\b(start (the |a )?timer|set (the |a )?timer|timer)\b/],
+  ['check', /\b(mark (it |this |that |the step |step )?(done|complete|finished)|check (it |that |this |the step |step )?off|step (is )?(done|complete))\b/],
+  ['done', /\b(done|finished|all done|i'm done|i am done|finish cooking|we're done)\b/],
   ['read', /\b(read|repeat|again|say that|what was that|pardon)\b/],
 ]
 
+function normalize(transcript) {
+  return transcript.toLowerCase().replace(/[^a-z0-9.' -]+/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
 // "Next step" -> "next"; returns null for anything that isn't a command.
+// Timer phrases may be longer ("set a timer for 1 hour 30 minutes").
 export function parseCommand(transcript) {
-  const text = transcript.toLowerCase().replace(/[^a-z' ]+/g, ' ').replace(/\s+/g, ' ').trim()
-  if (!text || text.split(' ').length > 5) return null
+  const text = normalize(transcript)
+  if (!text) return null
+  const count = text.split(' ').length
   const found = commands.find(([, pattern]) => pattern.test(text))
-  return found ? found[0] : null
+  if (!found || count > (found[0] === 'timer' ? 9 : 5)) return null
+  return found[0]
+}
+
+const spokenNumbers = {
+  one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12,
+  thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20,
+  'twenty-five': 25, thirty: 30, 'thirty-five': 35, forty: 40, 'forty-five': 45, fifty: 50, sixty: 60, ninety: 90,
+}
+
+// Seconds for a spoken timer: "start timer 10" (minutes when no unit is
+// said), "set a timer for 1 hour 30 minutes", "start a 45 second timer".
+// Returns null when no time was said.
+export function parseTimerSeconds(transcript) {
+  const text = normalize(transcript).replace(/\b(minute|hour|second)-/g, '$1 ')
+  const withUnit = findDurations(text)[0]
+  if (withUnit) return withUnit.seconds
+  const number = text.match(/\b(\d+(?:\.\d+)?)\b/)?.[1] ?? text.split(/\s+/).find((word) => word in spokenNumbers)
+  if (number == null) return null
+  const minutes = Number(number) || spokenNumbers[number]
+  return minutes > 0 && minutes <= 48 * 60 ? Math.round(minutes * 60) : null
 }
 
 function words(transcript) {
-  return transcript.toLowerCase().replace(/[^a-z' ]+/g, ' ').trim().split(/\s+/).filter(Boolean)
+  return normalize(transcript).split(' ').filter(Boolean)
 }
 
 const logLimit = 60
@@ -70,6 +102,15 @@ export function useVoiceCommands({ onCommand, paused = false }) {
     // So for each result, remember how many words were already handled and
     // look only at the words added since.
     let consumed = []
+    // Timer commands wait for the person to finish ("start timer" … "10"):
+    // they act on a final result, or after a short pause in interim ones.
+    let pendingTimer = null
+    const act = (command, text, index, length) => {
+      consumed[index] = length
+      const detail = command === 'timer' ? { seconds: parseTimerSeconds(text) } : {}
+      const label = handler.current(command, detail)
+      setHeard({ command, label, at: Date.now() })
+    }
 
     const begin = () => {
       if (!active || running || document.visibilityState !== 'visible') return
@@ -103,10 +144,13 @@ export function useVoiceCommands({ onCommand, paused = false }) {
           // Any alternative's new words can match ("next" vs "neck").
           const command = alternatives.map((list) => parseCommand(list.slice(done).join(' '))).find(Boolean)
           note(`${result.isFinal ? 'final' : 'heard'}: “${fresh.join(' ')}”${command ? ` → ${command}` : fresh.length > 5 ? ' (too long, ignored)' : ''}`)
-          if (command) {
-            consumed[index] = main.length
-            setHeard({ command, at: Date.now() })
-            handler.current(command)
+          if (command === 'timer') {
+            clearTimeout(pendingTimer)
+            const text = fresh.join(' ')
+            if (result.isFinal) act(command, text, index, main.length)
+            else pendingTimer = setTimeout(() => act(command, text, index, main.length), 1200)
+          } else if (command) {
+            act(command, fresh.join(' '), index, main.length)
           } else if (result.isFinal || fresh.length > 5) {
             // A finished phrase, or conversation: move past it.
             consumed[index] = main.length
@@ -149,6 +193,7 @@ export function useVoiceCommands({ onCommand, paused = false }) {
     return () => {
       active = false
       clearTimeout(restart)
+      clearTimeout(pendingTimer)
       document.removeEventListener('visibilitychange', onVisibility)
       if (recognition) {
         recognition.onend = null
@@ -172,7 +217,8 @@ export function useVoiceCommands({ onCommand, paused = false }) {
     supported: voiceCommandsSupported,
     on: wanted,
     state,
-    heard: heard?.command || null,
+    // What it last acted on, as a short confirmation ("Next step").
+    heard: heard ? heard.label || heard.command : null,
     hearing,
     log,
     // The log as plain text, with the browser, for sharing.

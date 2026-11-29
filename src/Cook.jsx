@@ -68,20 +68,30 @@ function formatSince(time) {
   return `${days} day${days === 1 ? '' : 's'} ago`
 }
 
-const commandLabels = { next: 'Next step', previous: 'Previous step', done: 'Marked done', read: 'Reading', timer: 'Timer' }
+const voiceHelp = [
+  ['“next”', 'check off this step and go on'],
+  ['“back”', 'previous step'],
+  ['“check it off”', 'check off this step, stay here'],
+  ['“read it”', 'read the step aloud'],
+  ['“start timer 10”', 'a 10-minute timer (or “start timer” for the step’s time)'],
+  ['“done”', 'finish, come back later, or cancel'],
+]
 
-// The hands-free panel: what to say, what it's hearing right now, and a
-// details log (recognition events, heard text and how it was read) that can
-// be copied, for working out why commands aren't being picked up.
+// The hands-free line under the step header: one compact line with what it
+// just did or is hearing, and a ? that opens the list of commands (with a
+// troubleshooting log for devices where commands don't register).
 function VoiceStatus({ voice }) {
+  const [help, setHelp] = useState(false)
   const [details, setDetails] = useState(false)
   const [copied, setCopied] = useState(false)
-  let message
-  if (voice.heard) message = <span className="font-semibold text-forest">✓ {commandLabels[voice.heard]}</span>
-  else if (voice.state === 'denied') message = 'Voice commands need the microphone. Allow it in your browser’s site settings, then tap Hands-free again.'
-  else if (voice.state === 'offline') message = 'Voice commands need an internet connection in this browser.'
-  else if (voice.state === 'paused') message = 'Paused while reading aloud.'
-  else message = <>Say <strong>“next”</strong>, <strong>“back”</strong>, <strong>“done”</strong>, <strong>“read it”</strong> or <strong>“start timer”</strong>.</>
+
+  let line
+  if (voice.heard) line = <span className="font-semibold text-forest">✓ {voice.heard}</span>
+  else if (voice.state === 'denied') line = 'Allow the microphone in your browser’s site settings, then tap Hands-free again.'
+  else if (voice.state === 'offline') line = 'Voice commands need an internet connection here.'
+  else if (voice.state === 'paused') line = 'Paused while reading aloud.'
+  else if (voice.hearing) line = <>Hearing <span className="italic text-forest/80">“{voice.hearing}”</span></>
+  else line = <span className="text-forest/55">Listening… try “next”</span>
 
   async function copy() {
     try {
@@ -94,26 +104,36 @@ function VoiceStatus({ voice }) {
   }
 
   return (
-    <div className="-mt-1 mb-4 rounded-xl bg-coral-pale/60 px-3.5 py-2 text-sm text-forest/75">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p aria-live="polite">{message}</p>
+    <div className="-mt-1 mb-4 rounded-xl bg-coral-pale/60 text-sm text-forest/70">
+      <div className="flex min-h-9 items-center gap-2 py-1 pl-3 pr-1">
+        <Icon name="mic" className={`size-4 shrink-0 ${voice.state === 'listening' ? 'text-coral' : 'text-forest/35'}`} />
+        <p className="min-w-0 flex-1 truncate" aria-live="polite">{line}</p>
         {voice.on && (
-          <button type="button" onClick={() => setDetails((value) => !value)} aria-expanded={details} className="text-xs font-semibold text-forest/50 underline-offset-2 hover:text-forest hover:underline">
-            {details ? 'Hide details' : 'Details'}
+          <button type="button" onClick={() => setHelp((value) => !value)} aria-expanded={help} aria-label={help ? 'Hide voice commands' : 'Voice commands help'} title="What can I say?" className={`grid size-7 shrink-0 place-items-center rounded-full text-xs font-bold transition ${help ? 'bg-forest text-white' : 'text-forest/55 ring-1 ring-forest/20 hover:bg-white hover:text-forest'}`}>
+            ?
           </button>
         )}
       </div>
-      {voice.on && voice.hearing && (
-        <p className="mt-1 truncate text-xs text-forest/55">Hearing: <span className="italic">“{voice.hearing}”</span></p>
-      )}
-      {details && (
-        <div className="mt-2">
-          <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white/80 p-2.5 font-mono text-[0.7rem] leading-5 text-forest/70">
-            {voice.log.length ? voice.log.join('\n') : 'Nothing yet. Say something…'}
-          </pre>
-          <button type="button" onClick={copy} className="mt-1.5 text-xs font-semibold text-forest/60 underline-offset-2 hover:text-forest hover:underline">
-            {copied ? 'Copied' : 'Copy log'}
+      {help && (
+        <div className="border-t border-coral/15 px-3 pb-2.5 pt-2">
+          <ul className="grid gap-x-4 gap-y-0.5 text-xs leading-5 sm:grid-cols-2">
+            {voiceHelp.map(([phrase, meaning]) => (
+              <li key={phrase}><strong className="font-semibold text-forest">{phrase}</strong> <span className="text-forest/55">{meaning}</span></li>
+            ))}
+          </ul>
+          <button type="button" onClick={() => setDetails((value) => !value)} aria-expanded={details} className="mt-1.5 text-xs font-semibold text-forest/45 underline-offset-2 hover:text-forest hover:underline">
+            {details ? 'Hide troubleshooting log' : 'Not working? Show what it hears'}
           </button>
+          {details && (
+            <div className="mt-1.5">
+              <pre className="max-h-48 overflow-y-auto whitespace-pre-wrap rounded-lg bg-white/80 p-2.5 font-mono text-[0.7rem] leading-5 text-forest/70">
+                {voice.log.length ? voice.log.join('\n') : 'Nothing yet. Say something…'}
+              </pre>
+              <button type="button" onClick={copy} className="mt-1 text-xs font-semibold text-forest/60 underline-offset-2 hover:text-forest hover:underline">
+                {copied ? 'Copied' : 'Copy log'}
+              </button>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -618,17 +638,43 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
 
   // Spoken commands in the one-at-a-time view.
   const voice = useVoiceCommands({
-    paused: Boolean(speech.speaking),
-    onCommand: (command) => {
-      if (command === 'next') next()
-      else if (command === 'previous') goTo(current - 1)
-      else if (!step) return
-      else if (command === 'done') setProgress((state) => ({ steps: state.steps.includes(step.index) ? state.steps : [...state.steps, step.index] }))
-      else if (command === 'read') speech.speak(`one-${current}`, [step.text, ...step.notes].join(' '))
-      else if (command === 'timer') {
-        const duration = findDurations(step.text)[0]
-        if (duration) startStepTimer(duration, step)
+    // Not while GBoy is reading aloud, or while the Done dialog is open.
+    paused: Boolean(speech.speaking) || Boolean(ending),
+    // Returns the confirmation shown under the step ("Timer: 10:00").
+    onCommand: (command, detail) => {
+      if (command === 'done') {
+        speech.stop()
+        setEnding('choose')
+        return 'Done cooking?'
       }
+      if (command === 'next') {
+        next()
+        return current >= steps.length - 1 ? 'Finishing up' : 'Next step'
+      }
+      if (command === 'previous') {
+        goTo(current - 1)
+        return 'Previous step'
+      }
+      if (!step) return null
+      if (command === 'check') {
+        setProgress((state) => ({ steps: state.steps.includes(step.index) ? state.steps : [...state.steps, step.index] }))
+        return `Step ${step.number} checked off`
+      }
+      if (command === 'read') {
+        speech.speak(`one-${current}`, [step.text, ...step.notes].join(' '))
+        return 'Reading the step'
+      }
+      if (command === 'timer') {
+        if (detail.seconds) {
+          startTimer({ seconds: detail.seconds, label: `Step ${step.number} · ${formatClock(detail.seconds)}`, recipeId: recipe.id, recipeTitle: recipe.title })
+          return `Timer started: ${formatClock(detail.seconds)}`
+        }
+        const duration = findDurations(step.text)[0]
+        if (!duration) return 'Say how long, like “start timer 10”'
+        startStepTimer(duration, step)
+        return `Timer started: ${duration.text}`
+      }
+      return null
     },
   })
   useEffect(() => {
@@ -784,7 +830,7 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
         </p>
         <div className="flex items-center gap-2">
         {voice.supported && (
-          <button type="button" onClick={voice.toggle} aria-pressed={voice.on} aria-label={voice.on ? 'Turn off voice commands' : 'Turn on voice commands'} title={voice.on ? 'Turn off voice commands' : 'Voice commands: say “next”, “back” or “done”'} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${voice.on ? 'bg-coral text-white shadow-sm' : 'text-forest/70 ring-1 ring-forest/12 hover:bg-cream'}`}>
+          <button type="button" onClick={voice.toggle} aria-pressed={voice.on} aria-label={voice.on ? 'Turn off voice commands' : 'Turn on voice commands'} title={voice.on ? 'Turn off voice commands' : 'Voice commands: say “next”, “back”, “start timer 10” or “done”'} className={`inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-sm font-semibold transition ${voice.on ? 'bg-coral text-white shadow-sm' : 'text-forest/70 ring-1 ring-forest/12 hover:bg-cream'}`}>
             {voice.on && voice.state === 'listening' ? <span className="size-2 animate-pulse rounded-full bg-white" /> : <Icon name="mic" className="size-4" />}
             <span className="hidden sm:inline">{voice.on ? 'Listening' : 'Hands-free'}</span>
           </button>
@@ -883,11 +929,7 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
           )}
           <TimerMenu onStart={(seconds, label) => startTimer({ seconds, label, recipeId: recipe.id, recipeTitle: recipe.title })} />
           <VoiceMenu speech={speech} />
-          {wakeLock.state === 'on' && (
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-sage-pale px-3 py-2 text-xs font-semibold text-forest" title="Your screen won't dim or lock while you're cooking.">
-              <Icon name="sun" className="size-4" /> Screen stays on
-            </span>
-          )}
+          {/* The screen stays on silently; this only shows when the browser let go of the lock. */}
           {wakeLock.state === 'off' && (
             <button type="button" onClick={wakeLock.retry} className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-forest/70 ring-1 ring-forest/15 transition hover:bg-white">
               <Icon name="sun" className="size-4" /> Keep screen on
