@@ -467,7 +467,7 @@ function IngredientList({ items, checked, scale, onToggle, highlighted = [] }) {
         const lit = highlighted.includes(index)
         return (
           <li key={index}>
-            <button type="button" onClick={() => onToggle(index)} aria-pressed={done} className={`flex w-full gap-3 rounded-xl px-2 py-2 text-left text-base leading-6 transition ${lit ? 'bg-gold-pale ring-1 ring-gold/60' : 'hover:bg-white/70'}`}>
+            <button type="button" onClick={() => onToggle(index)} aria-pressed={done} data-highlighted={lit || undefined} className={`flex w-full gap-3 rounded-xl px-2 py-2 text-left text-base leading-6 transition ${lit ? 'bg-gold-pale ring-1 ring-gold/60' : 'hover:bg-white/70'}`}>
               <CheckCircle checked={done} />
               <span className={done ? 'text-forest/40 line-through' : 'text-forest/85'}>
                 {scale !== 1 && scaled ? <strong className="font-semibold text-coral">{text}</strong> : text}
@@ -522,6 +522,21 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
   const current = Math.max(0, Math.min(progress.current, steps.length - 1))
   const step = steps[current]
   const highlighted = stepIngredients[current] || []
+  const ingredientsColumn = useRef(null)
+  // On wide screens, bring the selected step's ingredients into view in the
+  // ingredients column (which scrolls on its own).
+  const highlightKey = highlighted.join(',')
+  useEffect(() => {
+    const column = ingredientsColumn.current
+    if (!column || !highlightKey || column.scrollHeight <= column.clientHeight) return
+    const items = [...column.querySelectorAll('[data-highlighted]')]
+    if (!items.length) return
+    const box = column.getBoundingClientRect()
+    const first = items[0].getBoundingClientRect()
+    const last = items[items.length - 1].getBoundingClientRect()
+    if (first.top >= box.top && last.bottom <= box.bottom) return
+    column.scrollTo({ top: column.scrollTop + first.top - box.top - 56, behavior: 'smooth' })
+  }, [highlightKey])
 
   const toggle = (list, index) => setProgress((state) => ({
     [list]: state[list].includes(index) ? state[list].filter((item) => item !== index) : [...state[list], index],
@@ -801,8 +816,10 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
   )
 
   return (
-    <div className="min-h-screen bg-cream text-forest">
-      <header className="sticky top-0 z-30 border-b border-forest/8 bg-cream/95 backdrop-blur-xl">
+    // Wide screens: the page itself doesn't scroll. The header stays put and the
+    // ingredients and steps are side-by-side panes that each scroll on their own.
+    <div className="relative min-h-screen bg-cream text-forest lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:overflow-hidden">
+      <header className="sticky top-0 z-30 shrink-0 border-b border-forest/8 bg-cream/95 backdrop-blur-xl">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-8 lg:px-12">
           {/* Title row; on narrow screens the controls wrap below it. */}
           <div className="flex min-w-0 flex-1 basis-72 items-center gap-3">
@@ -842,7 +859,7 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 pb-36 pt-5 sm:px-8 lg:px-12">
+      <main className="mx-auto max-w-7xl px-4 pb-36 pt-5 sm:px-8 lg:flex lg:min-h-0 lg:w-full lg:flex-1 lg:flex-col lg:px-12 lg:pb-0">
         {showResume && hasProgress(progress) && (
           <div className="mb-5 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl bg-gold-pale/70 px-4 py-3 text-sm text-forest ring-1 ring-gold/40" role="status">
             <p className="min-w-0 flex-1">
@@ -862,9 +879,10 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
             </button>
           ))}
         </div>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start">
-          <div className={`${panel === 'ingredients' ? '' : 'hidden'} lg:sticky lg:top-24 lg:block`}>{ingredientsPanel}</div>
-          <div className={`${panel === 'steps' ? '' : 'hidden'} lg:block`}>{stepsPanel}</div>
+        <div className="grid gap-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+          <div ref={ingredientsColumn} className={`${panel === 'ingredients' ? '' : 'hidden'} lg:relative lg:block lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-8`}>{ingredientsPanel}</div>
+          {/* Extra room at the bottom so the timer tray never covers the last step. */}
+          <div className={`${panel === 'steps' ? '' : 'hidden'} lg:relative lg:block lg:min-h-0 lg:overflow-y-auto lg:overscroll-contain lg:pb-40`}>{stepsPanel}</div>
         </div>
       </main>
       {ending && (
