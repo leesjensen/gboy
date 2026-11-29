@@ -2,12 +2,41 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
 
 const description = 'GBoy, the Giant Book of Yum: recipes collected by Lisa Jensen from many sources and shared with her children, with love.'
 
+// Which build this is: the commit (with "+" when built from uncommitted
+// changes) and when it was built. The app shows it in the footer, and
+// version.json (never cached by the service worker) lets it tell whether a
+// newer version has been published.
+function buildInfo() {
+  const git = (command) => {
+    try {
+      return execSync(command, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim()
+    } catch {
+      return ''
+    }
+  }
+  const commit = git('git rev-parse --short HEAD') || process.env.GITHUB_SHA?.slice(0, 7) || 'dev'
+  const dirty = git('git status --porcelain') ? '+' : ''
+  return { version: `${commit}${dirty}`, builtAt: new Date().toISOString() }
+}
+
+const build = buildInfo()
+
 export default defineConfig({
   base: './',
+  define: {
+    __GBOY_BUILD__: JSON.stringify(build),
+  },
   plugins: [
+    {
+      name: 'gboy-version-file',
+      generateBundle() {
+        this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify(build) })
+      },
+    },
     react(),
     tailwindcss(),
     // Installable app shell. Recipe data for offline use lives in IndexedDB

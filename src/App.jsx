@@ -11,6 +11,7 @@ import { SearchPage, searchHref } from './Search.jsx';
 import { canEditRecipes, canManageCategories, fetchCategories, fetchMyRating, fetchRecipe, fetchRecipeSummaries, isConfigured, rateRecipe, rememberSignInReturn, supabase, takeSignInReturn } from './supabase.js';
 import { Breadcrumbs, CookedBadge, Icon, RatingBadge, StarInput, Stars, formatRating } from './ui.jsx';
 import { formatAgo, formatDate, useMyCooking } from './cooked.js';
+import { build, checkForUpdate, formatBuild } from './appUpdate.js';
 
 // Used when a category has no styling yet (or an offline copy predates it).
 const defaultCategoryDetails = { icon: '✦', tint: 'sage', description: '' };
@@ -865,6 +866,51 @@ function NotFound() {
   );
 }
 
+// The running version, and a check for a newer one (see src/appUpdate.js).
+function AppVersion() {
+  const [check, setCheck] = useState({ status: 'idle' });
+  const [slow, setSlow] = useState(false);
+
+  async function run() {
+    setCheck({ status: 'checking' });
+    setSlow(false);
+    setCheck(await checkForUpdate());
+  }
+
+  // The page normally reloads itself once the update is in; offer a reload if not.
+  useEffect(() => {
+    if (check.status !== 'updating') return undefined;
+    const timer = setTimeout(() => setSlow(true), 8000);
+    return () => clearTimeout(timer);
+  }, [check.status]);
+
+  const reload = (
+    <button type="button" onClick={() => window.location.reload()} className="font-semibold text-coral underline-offset-2 hover:underline">
+      Reload
+    </button>
+  );
+  let result = null;
+  if (check.status === 'checking') result = 'Checking…';
+  else if (check.status === 'current') result = 'You have the latest version.';
+  else if (check.status === 'updating') result = slow ? <>The update is ready. {reload}</> : 'Updating… GBoy will reload in a moment.';
+  else if (check.status === 'newer') result = <>A newer version ({formatBuild(check.latest)}) is out but hasn’t reached this device yet. Try {reload} in a few minutes.</>;
+  else if (check.status === 'offline') result = 'You’re offline, so GBoy can’t check for updates.';
+  else if (check.status === 'dev') result = 'Updates aren’t checked in development (npm run dev).';
+
+  return (
+    <div className="text-xs leading-5 text-forest/40">
+      <p>
+        Version {formatBuild(build)}
+        <span className="text-forest/25"> · </span>
+        <button type="button" onClick={run} disabled={check.status === 'checking'} className="font-semibold text-forest/50 underline-offset-2 transition hover:text-forest hover:underline disabled:opacity-50">
+          Check for updates
+        </button>
+      </p>
+      {result && <p className="text-forest/55" role="status">{result}</p>}
+    </div>
+  );
+}
+
 function Footer() {
   return (
     <footer className="border-t border-forest/10 bg-white/45">
@@ -880,6 +926,9 @@ function Footer() {
             Account
           </a>
         </div>
+      </div>
+      <div className="mx-auto max-w-7xl px-5 pb-6 sm:px-8 lg:px-12">
+        <AppVersion />
       </div>
     </footer>
   );
