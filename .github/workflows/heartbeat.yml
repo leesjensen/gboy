@@ -10,5 +10,16 @@ jobs:
   heartbeat:
     runs-on: ubuntu-latest
     steps:
+      - name: Request Supabase
+        env:
+          SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          [ -n "$SUPABASE_URL" ] || { echo "::error::VITE_SUPABASE_URL is not set."; exit 1; }
+          [ -n "$SUPABASE_ANON_KEY" ] || { echo "::error::VITE_SUPABASE_ANON_KEY is not set."; exit 1; }
+          curl --fail --show-error --silent --location --max-time 30 \
+            --header "apikey: $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/rest/v1/categories?select=id&limit=1"
+
       - name: Request GBoy
         run: curl --fail --show-error --silent --location --max-time 30 https://gboy.leesjensen.com/
