@@ -1,0 +1,14 @@
+name: Heartbeat
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+
+permissions: {}
+
+jobs:
+  heartbeat:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request GBoy
+        run: curl --fail --show-error --silent --location --max-time 30 https://gboy.leesjensen.com/
