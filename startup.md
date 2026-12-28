@@ -1,6 +1,6 @@
 # GBoy: the Giant Book of Yum
 
-GBoy is a family recipe browser for the Giant Book of Yum, a collection compiled from many sources and shared with her children. Browse about 822 recipes across 12 categories, search recipe text, save ratings, and use a focused cooking mode with timers and read-aloud. Recipe records live in Supabase; the site is a static React app that can be installed and downloaded for offline reading.
+GBoy is a family recipe browser for the Giant Book of Yum, a collection compiled from many sources and shared with her children. Browse about 822 recipes across categories, search recipe text, save ratings, and use a focused cooking mode with timers and read-aloud. Recipe records live in Supabase; the site is a static React app that can be installed and downloaded for offline reading.
 
 ### Elevator pitch
 
@@ -26,7 +26,7 @@ flowchart TD
 
 ### Key features
 
-- Browse 12 categories, filter and sort recipes, and search titles, subcategories, ingredients, and directions.
+- Browse categories, filter and sort recipes, and search titles, subcategories, ingredients, and directions.
 - View recipe source credits, formatted ingredients and steps, ratings, and cooking history; signed-in users can rate recipes.
 - Use cooking mode with ingredient and step checklists, one-step view, servings scaling, read-aloud, voice commands where supported, and persistent kitchen timers.
 - Install the PWA and explicitly download recipes for offline reading and searching; the saved collection refreshes periodically while online.
