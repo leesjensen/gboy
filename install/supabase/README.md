@@ -85,6 +85,8 @@ Ratings live in `ratings`: one 1–5 rating per user per recipe, primary key `(r
 
 Cooking history lives in `cooking_history`: a row each time someone finishes a recipe in cooking mode, with an optional note. The app calls `record_cooking(p_recipe_id, p_note)`, which anyone can call (it is `security definer`). Signed-in cooks are recorded under their own id, and everyone else as anonymous (`user_id` null). Notes are visible only to the cook and to recipe admins. A trigger keeps `recipe_cooking_stats` current, and anyone can read it: `cooked_count` is the number of times cooked, `cook_count` the number of people (each anonymous cooking counts as one), and `last_cooked`. Deleting a recipe or an account removes the related history.
 
+Recipe photos live in the public storage bucket `recipe-images` (10 MB limit; JPEG, PNG or WebP), one folder per recipe: `<recipe-id>/<uuid>.jpg`. `recipes.source_image` holds the path of the photo a recipe was read from. Anyone can view them by URL; uploading, listing and deleting need an admin grant on the recipe (`has_role('admin', 'recipe/<id>')`, checked against the folder name).
+
 Shopping carts live in `shopping_cart_items`: one row per ingredient line a signed-in user has added from a recipe, already scaled to the servings they chose, with a `checked` flag for checking it off while shopping. Rows are private to their owner (select, insert, delete, and update of `checked` only). The app adds a recipe with `add_to_shopping_cart(p_recipe_id, p_recipe_title, p_scale, p_items)`, which replaces any lines from that recipe already in the cart. Deleting an account empties its cart; deleting a recipe keeps its lines, with `recipe_id` null and the title kept in `recipe_title`.
 
 ## Using it from the app

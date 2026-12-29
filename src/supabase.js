@@ -16,7 +16,7 @@ export const supabase = isConfigured
 
 // PostgREST aliases map the table columns onto the app's camelCase shape.
 const summaryColumns = 'id, title, category:category_id, subcategory, sourcePage:source_page'
-const detailColumns = `${summaryColumns}, source, sourceEndPage:source_end_page, blocks, sourceText:source_text`
+const detailColumns = `${summaryColumns}, source, sourceEndPage:source_end_page, blocks, sourceText:source_text, sourceImage:source_image`
 const categoryColumns = 'id, name, sortOrder:sort_order, icon, tint, description'
 const pageSize = 1000
 
@@ -200,12 +200,38 @@ function friendlyError(error) {
   return error
 }
 
-export async function createRecipe(recipe) {
+// Original recipe photos (install/supabase/migrations/*_recipe_images.sql),
+// in the public recipe-images bucket under <recipe-id>/.
+const imageBucket = 'recipe-images'
+
+export function recipeImageUrl(path) {
+  return path ? supabase.storage.from(imageBucket).getPublicUrl(path).data.publicUrl : null
+}
+
+// image: the photo a recipe was read from (a JPEG Blob), kept with it.
+export async function createRecipe(recipe, { image } = {}) {
+  let sourceImage = null
+  if (image) {
+    sourceImage = `${recipe.id}/${crypto.randomUUID()}.jpg`
+    const { error } = await supabase.storage.from(imageBucket).upload(sourceImage, image, { contentType: 'image/jpeg', cacheControl: '31536000' })
+    if (error) throw imageError(error)
+  }
   const { data, error } = await supabase.from('recipes')
-    .insert({ id: recipe.id, ...toRow(recipe), source_text: recipe.sourceText || '' }).select(detailColumns).single()
-  if (error) throw friendlyError(error)
+    .insert({ id: recipe.id, ...toRow(recipe), source_text: recipe.sourceText || '', source_image: sourceImage }).select(detailColumns).single()
+  if (error) {
+    if (sourceImage) await supabase.storage.from(imageBucket).remove([sourceImage]).catch(() => {})
+    throw friendlyError(error)
+  }
   await putOfflineRecipe(data).catch(() => {})
   return data
+}
+
+function imageError(error) {
+  if (isNetworkError(error)) return new Error("You're offline. Editing needs a connection.")
+  const message = error?.message || ''
+  if (/row-level security|unauthorized|403/i.test(message)) return new Error('Your account is not allowed to save recipe photos.')
+  if (/size|too large|413/i.test(message)) return new Error('The photo is too large to save (10 MB at most).')
+  return new Error(`The photo couldn't be saved: ${message || 'try again in a moment.'}`)
 }
 
 // RLS silently skips rows the user can't change, so an empty result means no access.
@@ -223,6 +249,14 @@ export async function deleteRecipe(id) {
   if (error) throw friendlyError(error)
   if (!data.length) throw new Error('Your account is not allowed to delete this recipe.')
   await deleteOfflineRecipe(id).catch(() => {})
+  // Its photos go too. The recipe is already gone, so a failure here only
+  // leaves an unused file behind.
+  try {
+    const { data: files } = await supabase.storage.from(imageBucket).list(id)
+    if (files?.length) await supabase.storage.from(imageBucket).remove(files.map((file) => `${id}/${file.name}`))
+  } catch {
+    // Ignore.
+  }
 }
 
 export async function canEditRecipes() {

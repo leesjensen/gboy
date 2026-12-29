@@ -10,7 +10,7 @@ import { ImportPage } from './Import.jsx';
 import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } from './Offline.jsx';
 import { useOfflineMeta, useOnlineStatus } from './offline.js';
 import { SearchPage, searchHref } from './Search.jsx';
-import { canEditRecipes, canManageCategories, fetchCategories, fetchMyRating, fetchRecipe, fetchRecipeSummaries, isConfigured, rateRecipe, rememberSignInReturn, supabase, takeSignInReturn } from './supabase.js';
+import { canEditRecipes, canManageCategories, fetchCategories, fetchMyRating, fetchRecipe, fetchRecipeSummaries, isConfigured, rateRecipe, recipeImageUrl, rememberSignInReturn, supabase, takeSignInReturn } from './supabase.js';
 import { Breadcrumbs, CookedBadge, Icon, RatingBadge, StarInput, Stars, formatRating } from './ui.jsx';
 import { formatAgo, formatDate, useMyCooking } from './cooked.js';
 import { build, checkForUpdate, formatBuild } from './appUpdate.js';
@@ -680,6 +680,34 @@ function MyCooking({ recipeId, userId }) {
   );
 }
 
+// The photo a recipe was read from (Add from a photo). It loads only once
+// opened, and needs a connection: it isn't part of the offline download.
+function OriginalPhoto({ recipe }) {
+  const [open, setOpen] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const url = recipeImageUrl(recipe.sourceImage);
+  return (
+    <details onToggle={(event) => setOpen(event.currentTarget.open)} className="group mt-6 rounded-2xl border border-forest/10 bg-white/55 p-4 sm:p-5">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-forest marker:hidden">
+        <span className="flex items-center gap-2"><Icon name="camera" className="size-4 text-forest/50" /> See the original photo</span>
+        <Icon name="chevron" className="size-4 transition group-open:rotate-180" />
+      </summary>
+      {open && (
+        <div className="mt-4 border-t border-forest/10 pt-4">
+          {failed ? (
+            <p className="text-sm text-forest/60">{navigator.onLine === false ? 'The photo needs a connection to show.' : 'The photo didn’t load. Try again in a moment.'}</p>
+          ) : (
+            <a href={url} target="_blank" rel="noreferrer" title="Open the photo full size" className="block">
+              <img src={url} alt={`The original recipe for ${recipe.title}`} onError={() => setFailed(true)} className="mx-auto max-h-[80vh] w-auto rounded-xl bg-cream object-contain ring-1 ring-forest/8" />
+            </a>
+          )}
+          {!failed && <p className="mt-2 text-center text-xs text-forest/45">Tap the photo to open it full size.</p>}
+        </div>
+      )}
+    </details>
+  );
+}
+
 function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, onRated }) {
   const category = categoriesMap[recipe.category];
   const categoryName = category?.name || recipe.category;
@@ -816,6 +844,7 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
 
           <RatingPanel recipe={recipe} rating={rating} userId={userId} onRated={onRated} />
 
+          {recipe.sourceImage && <OriginalPhoto recipe={recipe} />}
           {recipe.sourceText && (
             <details className="group mt-6 rounded-2xl border border-forest/10 bg-white/55 p-4 sm:p-5">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-forest marker:hidden">

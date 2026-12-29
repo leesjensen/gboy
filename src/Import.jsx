@@ -28,7 +28,7 @@ async function prepareImage(file) {
     reader.onerror = () => reject(new Error('The photo could not be read.'))
     reader.readAsDataURL(blob)
   })
-  return { base64: dataUrl.slice(dataUrl.indexOf(',') + 1), previewUrl: URL.createObjectURL(blob) }
+  return { blob, base64: dataUrl.slice(dataUrl.indexOf(',') + 1), previewUrl: URL.createObjectURL(blob) }
 }
 
 // Typical Gemini read time. The bar eases toward 90% around this point and
@@ -183,6 +183,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
     return (
       <RecipeEditor
         draft={result.recipe}
+        image={photo.blob}
         intro={<PhotoReview previewUrl={photo.previewUrl} warnings={result.warnings || []} onStartOver={() => setResult(null)} />}
         categories={categories}
         summaries={summaries}
@@ -206,7 +207,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
         <section className="grid gap-6 rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-7 md:grid-cols-[minmax(0,1fr)_14rem]">
           <div className="space-y-5">
             <p className="text-sm leading-6 text-forest/65">
-              Take or choose a photo of a recipe card, cookbook page, or printout. The recipe is read from the photo and opened as a draft for you to check before it's saved. The photo itself isn't kept.
+              Take or choose a photo of a recipe card, cookbook page, or printout. The recipe is read from the photo and opened as a draft for you to check before it's saved. The photo is saved with the recipe, so you can always compare against the original.
             </p>
             <div>
               <label htmlFor="photo" className={labelClass}>Photo</label>

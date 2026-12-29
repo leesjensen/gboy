@@ -192,7 +192,7 @@ const withKey = (block) => ({ ...block, key: nextKey++ })
 
 // Edits a saved recipe, or creates one (from scratch, or from a `draft` such as
 // a recipe read from a photo). `intro` is shown above the form.
-export function RecipeEditor({ recipe, draft, intro, defaultCategory, categories, summaries, onSaved, onDeleted }) {
+export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, categories, summaries, onSaved, onDeleted }) {
   const isNew = !recipe
   const initial = recipe || draft
   const [form, setForm] = useState(() => ({
@@ -242,7 +242,7 @@ export function RecipeEditor({ recipe, draft, intro, defaultCategory, categories
         sourceEndPage: Number(form.sourceEndPage) || null,
         blocks: blocks.map(({ type, text }) => ({ type, text: text.trim() })).filter((block) => block.text),
       }
-      onSaved(isNew ? await createRecipe(payload) : await updateRecipe(payload))
+      onSaved(isNew ? await createRecipe(payload, { image }) : await updateRecipe(payload))
     } catch (err) {
       setError(err.message || 'The recipe could not be saved.')
       setSaving(false)
