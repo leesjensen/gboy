@@ -260,11 +260,11 @@ function RecipeCard({ recipe }) {
               <RatingBadge average={recipe.ratingAverage} count={recipe.ratingCount} />
               <CookedBadge people={recipe.cookCount} times={recipe.cookedCount} />
             </span>
-          ) : (
-            <span className="flex items-center gap-1.5">
-              <Icon name="book" className="size-3.5" /> In the collection
+          ) : recipe.source ? (
+            <span className="flex min-w-0 items-center gap-1.5" title={`From ${recipe.source}`}>
+              <Icon name="book" className="size-3.5 shrink-0" /> <span className="truncate">{recipe.source}</span>
             </span>
-          )}
+          ) : <span />}
           <span className="grid size-8 place-items-center rounded-full bg-cream text-forest transition group-hover:bg-forest group-hover:text-white">
             <Icon name="arrow" className="size-3.5" />
           </span>

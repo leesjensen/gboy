@@ -15,8 +15,8 @@ export const supabase = isConfigured
   : null
 
 // PostgREST aliases map the table columns onto the app's camelCase shape.
-const summaryColumns = 'id, title, category:category_id, subcategory, sourcePage:source_page'
-const detailColumns = `${summaryColumns}, source, sourceEndPage:source_end_page, blocks, sourceText:source_text, sourceImage:source_image`
+const summaryColumns = 'id, title, category:category_id, subcategory, source, sourcePage:source_page'
+const detailColumns = `${summaryColumns}, sourceEndPage:source_end_page, blocks, sourceText:source_text, sourceImage:source_image`
 const categoryColumns = 'id, name, sortOrder:sort_order, icon, tint, description, subcategories(id, name, position)'
 const subcategoryColumns = 'id, name, position'
 const pageSize = 1000
@@ -63,8 +63,8 @@ async function withOfflineFallback(online, offline) {
   }
 }
 
-function toSummary({ id, title, category, subcategory, sourcePage, ratingAverage, ratingCount, cookedCount, cookCount }) {
-  return { id, title, category, subcategory, sourcePage, ratingAverage, ratingCount, cookedCount: cookedCount || 0, cookCount: cookCount || 0 }
+function toSummary({ id, title, category, subcategory, source, sourcePage, ratingAverage, ratingCount, cookedCount, cookCount }) {
+  return { id, title, category, subcategory, source, sourcePage, ratingAverage, ratingCount, cookedCount: cookedCount || 0, cookCount: cookCount || 0 }
 }
 
 async function fetchStatsTable(table, columns, toTotals, tune) {
