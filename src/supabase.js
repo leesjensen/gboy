@@ -413,9 +413,11 @@ export async function searchRecipes(query, limit = 50) {
 
 // Sends a photo to the import-recipe Edge Function, which reads it with Gemini
 // and returns { recipe, warnings }: a draft for the editor, not a saved recipe.
-export async function readRecipePhoto({ image, mimeType, category, subcategories }) {
+// choices ([{ id, name, subcategories }]): let Gemini pick each recipe's
+// category from these; category is then only the fallback.
+export async function readRecipePhoto({ image, mimeType, category, subcategories, choices }) {
   const { data, error } = await supabase.functions.invoke('import-recipe', {
-    body: { image, mimeType, category, subcategories },
+    body: { image, mimeType, category, subcategories, ...(choices ? { choices } : {}) },
   })
   if (error) {
     const details = await error.context?.json?.().catch(() => null)

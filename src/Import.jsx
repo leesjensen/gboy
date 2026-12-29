@@ -92,7 +92,7 @@ function ReadingProgress({ photo, startedAt, done, onCancel }) {
   )
 }
 
-function PhotoReview({ previewUrl, warnings, position, onSkip, onStartOver }) {
+function PhotoReview({ previewUrl, warnings, position, categoryName, onSkip, onStartOver }) {
   return (
     <div className="mb-6 flex flex-col gap-4 rounded-[1.65rem] bg-white p-4 shadow-sm ring-1 ring-forest/8 sm:flex-row sm:p-5">
       <a href={previewUrl} target="_blank" rel="noreferrer" className="shrink-0" title="Open the photo full size">
@@ -102,6 +102,7 @@ function PhotoReview({ previewUrl, warnings, position, onSkip, onStartOver }) {
         {position && <p className="mb-1 text-[0.66rem] font-bold uppercase tracking-[0.18em] text-coral">{position}</p>}
         <p className="font-semibold text-forest">Check the draft against the photo before saving.</p>
         <p>The text was read automatically, so look closely at amounts, temperatures, and times.</p>
+        {categoryName && <p>Gemini put it in <strong className="font-semibold text-forest">{categoryName}</strong>. Change the category below if it belongs somewhere else.</p>}
         {warnings.length > 0 && (
           <ul className="mt-2 space-y-1 rounded-xl bg-gold-pale/70 px-3 py-2">
             {warnings.map((warning, index) => <li key={index}>⚠︎ {warning}</li>)}
@@ -121,7 +122,7 @@ const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
 
 // When a photo holds several recipes (a magazine page often has two or
 // three): choose which to import. All are selected to start.
-function RecipePicker({ photo, recipes, warnings, onReview, onStartOver }) {
+function RecipePicker({ photo, recipes, warnings, categoryNames, onReview, onStartOver }) {
   const [selected, setSelected] = useState(() => recipes.map((_, index) => index))
   const toggle = (index) => setSelected((current) => (current.includes(index) ? current.filter((item) => item !== index) : [...current, index].sort((a, b) => a - b)))
   return (
@@ -150,6 +151,7 @@ function RecipePicker({ photo, recipes, warnings, onReview, onStartOver }) {
                     <span className="min-w-0">
                       <span className={`block font-serif text-lg font-semibold leading-snug ${on ? 'text-forest' : 'text-forest/50'}`}>{recipe.title || 'Untitled recipe'}</span>
                       {recipe.source && <span className="block text-sm italic text-forest/55">From {recipe.source}</span>}
+                      {categoryNames && <span className="mt-1 block text-xs font-semibold text-coral">{[categoryNames[recipe.category] || recipe.category, recipe.subcategory].filter(Boolean).join(' · ')}</span>}
                       <span className="mt-1 block text-xs font-semibold text-forest/45">
                         {plural(ingredients.length, 'ingredient')} · {plural(countOf(recipe, 'step'), 'step')}
                         {recipe.warnings?.length > 0 && <span className="text-coral"> · {plural(recipe.warnings.length, 'thing')} to check</span>}
@@ -207,7 +209,8 @@ function ImportSummary({ saved, onAnother }) {
 }
 
 export function ImportPage({ defaultCategory, categories, summaries, onSaved, onDeleted, onChanged }) {
-  const [category, setCategory] = useState(defaultCategory || '')
+  // 'auto': Gemini picks each recipe's category.
+  const [category, setCategory] = useState(defaultCategory || 'auto')
   const [photo, setPhoto] = useState(null)
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
@@ -245,7 +248,8 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
 
   async function readPhoto(event) {
     event.preventDefault()
-    const chosen = categories.find((item) => item.id === category)
+    const auto = category === 'auto'
+    const chosen = auto ? categories[0] : categories.find((item) => item.id === category)
     if (!photo || !chosen) return
     const id = ++readId.current
     setStartedAt(Date.now())
@@ -256,7 +260,12 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
         image: photo.base64,
         mimeType: 'image/jpeg',
         category: { id: chosen.id, name: chosen.name },
-        subcategories,
+        subcategories: auto ? [] : subcategories,
+        choices: auto ? categories.map((item) => ({
+          id: item.id,
+          name: item.name,
+          subcategories: [...new Set(summaries.filter((summary) => summary.category === item.id).map((summary) => summary.subcategory).filter(Boolean))].sort(),
+        })) : undefined,
       })
       if (id !== readId.current) return
       // Let the finished state register before the editor replaces it.
@@ -265,7 +274,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
         if (id !== readId.current) return
         // Older versions of the function return one recipe.
         const recipes = draft.recipes?.length ? draft.recipes : [{ ...draft.recipe, warnings: draft.warnings || [] }]
-        setResult({ recipes, warnings: draft.recipes?.length ? draft.warnings || [] : [] })
+        setResult({ recipes, warnings: draft.recipes?.length ? draft.warnings || [] : [], auto })
         setQueue(recipes.length === 1 ? [0] : null)
         setPosition(0)
         setSaved([])
@@ -282,6 +291,8 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
     readId.current += 1
     setStatus('idle')
   }
+
+  const categoryNames = Object.fromEntries(categories.map((item) => [item.id, item.name]))
 
   function startOver() {
     setResult(null)
@@ -318,7 +329,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
   if (result && queue?.length === 0) return <ImportSummary saved={saved} onAnother={startOver} />
 
   if (result && !queue) {
-    return <RecipePicker photo={photo} recipes={result.recipes} warnings={result.warnings} onReview={(chosen) => { setQueue(chosen); setPosition(0) }} onStartOver={startOver} />
+    return <RecipePicker photo={photo} recipes={result.recipes} warnings={result.warnings} categoryNames={result.auto ? categoryNames : null} onReview={(chosen) => { setQueue(chosen); setPosition(0) }} onStartOver={startOver} />
   }
 
   if (result) {
@@ -337,6 +348,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
             warnings={[...result.warnings, ...(recipe.warnings || [])]}
             position={queue.length > 1 ? `Recipe ${position + 1} of ${queue.length}${saved.length ? ` · ${saved.length} saved` : ''}` : null}
             onSkip={queue.length > 1 ? () => advance(saved) : null}
+            categoryName={result.auto ? categoryNames[recipe.category] || recipe.category : null}
             onStartOver={startOver}
           />
         }
@@ -372,7 +384,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
             <div>
               <label htmlFor="import-category" className={labelClass}>Category</label>
               <select id="import-category" required value={category} onChange={(event) => setCategory(event.target.value)} className={inputClass}>
-                <option value="" disabled>Choose a category…</option>
+                <option value="auto">Let Gemini choose</option>
                 {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </div>

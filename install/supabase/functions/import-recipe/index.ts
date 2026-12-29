@@ -3,7 +3,10 @@
 // saves it through the normal (RLS-protected) recipe insert.
 //
 // Request (POST, JSON, with the signed-in admin's Authorization header):
-//   { image: base64, mimeType: "image/jpeg", category: { id, name }, subcategories: string[] }
+//   { image: base64, mimeType: "image/jpeg", category: { id, name }, subcategories: string[],
+//     choices?: [{ id, name, subcategories: string[] }] }
+//   With choices, Gemini picks each recipe's category (and subcategory) from
+//   them; category is then the fallback.
 // Response: { recipes: [{ title, source, subcategory, category, blocks, sourceText, warnings }], warnings: string[] }
 //   recipes holds every recipe found in the image (a magazine page often has
 //   two or three), in reading order; warnings are about the image as a whole.
@@ -40,6 +43,7 @@ const recipeSchema = {
       type: 'string',
       description: 'Where the recipe came from (cookbook, magazine and issue, website, or person) if the image shows it, else "".',
     },
+    category: { type: 'string', description: 'When a list of categories is given, the id of the best one; otherwise "".' },
     subcategory: { type: 'string', description: 'One of the listed subcategories, or "" if none fits.' },
     blocks: {
       type: 'array',
@@ -77,13 +81,20 @@ const responseSchema = {
   required: ['isRecipe', 'recipes', 'warnings'],
 }
 
-function buildPrompt(category: { id: string; name: string }, subcategories: string[]) {
+type Choice = { id: string; name: string; subcategories: string[] }
+
+function buildPrompt(category: { id: string; name: string }, subcategories: string[], choices: Choice[] = []) {
+  const placement = choices.length
+    ? `Put each recipe in the category that fits it best, from this list (id: name, then its subcategories):
+${choices.map((choice) => `- ${choice.id}: ${choice.name}${choice.subcategories.length ? ` (${choice.subcategories.join('; ')})` : ''}`).join('\n')}
+Set "category" to the id. Cooking tips and technique pages go wherever they fit best.`
+    : `The recipe belongs in the "${category.name}" category. Subcategories already used there:
+${subcategories.length ? subcategories.map((name) => `- ${name}`).join('\n') : '- (none)'}`
   return `You are transcribing a recipe for "GBoy, the Giant Book of Yum", a family cookbook of recipes Lisa Jensen
 has collected from cookbooks, magazines, websites, friends, and family. The image is a photo or scan of one
 recipe or several: a cookbook or magazine page, a printout, a recipe card, or handwriting.
 
-The recipe belongs in the "${category.name}" category. Subcategories already used there:
-${subcategories.length ? subcategories.map((name) => `- ${name}`).join('\n') : '- (none)'}
+${placement}
 
 Return the recipes as JSON matching the schema, one entry in "recipes" for each recipe in the image, in
 reading order. Rules for each recipe:
@@ -100,7 +111,7 @@ reading order. Rules for each recipe:
   - "step": one per direction. Keep the source's numbering ("1. ...") when it has numbers. Otherwise split a
     paragraph of directions into short steps of one or two sentences, without numbers.
   - "note": tips, variations, storage advice, and personal comments ("Kids love these").
-- subcategory: pick the closest listed subcategory, or "" if none fits. Don't invent new ones.
+- subcategory: pick the closest listed subcategory${choices.length ? ' of the chosen category' : ''}, or "" if none fits. Don't invent new ones.
 - transcription: every word of this recipe as it appears, line by line, for reference.
 - A recipe's introduction or headnote (even one mentioning another recipe on the page) belongs to it, as a
   "note". Sidebars, ads, and tips that aren't part of a recipe are left out.
@@ -155,7 +166,7 @@ Deno.serve(async (req) => {
   const { data: isAdmin, error: roleError } = await supabase.rpc('has_role', { p_predicate: 'admin', p_object: 'recipe/*' })
   if (roleError || !isAdmin) return reply(403, { error: 'Only recipe admins can import recipes.' })
 
-  let body: { image?: string; mimeType?: string; category?: { id?: string; name?: string }; subcategories?: unknown }
+  let body: { image?: string; mimeType?: string; category?: { id?: string; name?: string }; subcategories?: unknown; choices?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -171,13 +182,24 @@ Deno.serve(async (req) => {
     : []
 
   try {
-    const result = await callGemini(image, mimeType, buildPrompt({ id: category.id, name: category.name }, subcategories))
+    const strings = (value: unknown) => (Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : [])
+    const choices: Choice[] = (Array.isArray(body.choices) ? body.choices : [])
+      .filter((choice) => typeof choice?.id === 'string' && typeof choice?.name === 'string')
+      .map((choice) => ({ id: choice.id, name: choice.name, subcategories: strings(choice.subcategories).slice(0, 50) }))
+      .slice(0, 50)
+    const result = await callGemini(image, mimeType, buildPrompt({ id: category.id, name: category.name }, subcategories, choices))
+    // The category (from choices when given) and a subcategory listed for it.
+    const placeIn = (draft: Record<string, unknown>) => {
+      const chosen = choices.find((choice) => choice.id === draft.category)
+      const id = chosen?.id ?? category.id
+      const allowed = chosen ? chosen.subcategories : subcategories
+      return { category: id, subcategory: allowed.includes(String(draft.subcategory)) ? String(draft.subcategory) : '' }
+    }
     const recipes = (Array.isArray(result.recipes) ? result.recipes : [])
       .map((draft: Record<string, unknown>) => ({
         title: String(draft.title ?? '').trim(),
         source: String(draft.source ?? '').trim(),
-        subcategory: subcategories.includes(String(draft.subcategory)) ? String(draft.subcategory) : '',
-        category: category.id,
+        ...placeIn(draft),
         blocks: (Array.isArray(draft.blocks) ? draft.blocks : [])
           .filter((block: { type?: string; text?: string }) => BLOCK_TYPES.includes(block?.type ?? '') && block.text?.trim())
           .map((block: { type: string; text: string }) => ({ type: block.type, text: block.text.trim() })),
