@@ -4,7 +4,10 @@
 //
 // Request (POST, JSON, with the signed-in admin's Authorization header):
 //   { image: base64, mimeType: "image/jpeg", category: { id, name }, subcategories: string[] }
-// Response: { recipe: { title, source, subcategory, blocks, sourceText }, warnings: string[] }
+// Response: { recipes: [{ title, source, subcategory, category, blocks, sourceText, warnings }], warnings: string[] }
+//   recipes holds every recipe found in the image (a magazine page often has
+//   two or three), in reading order; warnings are about the image as a whole.
+//   recipe (= recipes[0]) is still sent for app versions that read one recipe.
 //
 // Secrets: GEMINI_API_KEY (required), GEMINI_MODEL (optional).
 //   supabase --workdir install secrets set GEMINI_API_KEY=...
@@ -32,7 +35,6 @@ function reply(status: number, body: unknown) {
 const recipeSchema = {
   type: 'object',
   properties: {
-    isRecipe: { type: 'boolean', description: 'False when the image does not show a recipe.' },
     title: { type: 'string', description: 'The dish name only, without the source or comments.' },
     source: {
       type: 'string',
@@ -51,25 +53,40 @@ const recipeSchema = {
         required: ['type', 'text'],
       },
     },
-    transcription: { type: 'string', description: 'All recipe text in the image, verbatim, line by line.' },
+    transcription: { type: 'string', description: "This recipe's text in the image, verbatim, line by line." },
     warnings: {
       type: 'array',
       items: { type: 'string' },
-      description: 'Short notes for the person reviewing: illegible words, guessed values, other recipes in the image.',
+      description: 'Short notes about this recipe for the person reviewing: illegible words, guessed values, text cut off.',
     },
   },
-  required: ['isRecipe', 'title', 'source', 'subcategory', 'blocks', 'transcription', 'warnings'],
+  required: ['title', 'source', 'subcategory', 'blocks', 'transcription', 'warnings'],
+}
+
+const responseSchema = {
+  type: 'object',
+  properties: {
+    isRecipe: { type: 'boolean', description: 'False when the image does not show a recipe.' },
+    recipes: { type: 'array', description: 'Every recipe in the image, in reading order.', items: recipeSchema },
+    warnings: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'Notes about the image as a whole (blurry, cut off), not about one recipe.',
+    },
+  },
+  required: ['isRecipe', 'recipes', 'warnings'],
 }
 
 function buildPrompt(category: { id: string; name: string }, subcategories: string[]) {
   return `You are transcribing a recipe for "GBoy, the Giant Book of Yum", a family cookbook of recipes Lisa Jensen
 has collected from cookbooks, magazines, websites, friends, and family. The image is a photo or scan of one
-recipe: a cookbook or magazine page, a printout, a recipe card, or handwriting.
+recipe or several: a cookbook or magazine page, a printout, a recipe card, or handwriting.
 
 The recipe belongs in the "${category.name}" category. Subcategories already used there:
 ${subcategories.length ? subcategories.map((name) => `- ${name}`).join('\n') : '- (none)'}
 
-Return the recipe as JSON matching the schema. Rules:
+Return the recipes as JSON matching the schema, one entry in "recipes" for each recipe in the image, in
+reading order. Rules for each recipe:
 - Transcribe faithfully. Keep the recipe's own wording, quantities, and abbreviations (c, T, t, oz, lb).
   Do not convert units, add ingredients, or fill in steps that aren't there.
 - If a word or amount can't be read, write [illegible] in its place and add a warning.
@@ -84,9 +101,12 @@ Return the recipe as JSON matching the schema. Rules:
     paragraph of directions into short steps of one or two sentences, without numbers.
   - "note": tips, variations, storage advice, and personal comments ("Kids love these").
 - subcategory: pick the closest listed subcategory, or "" if none fits. Don't invent new ones.
-- If the image holds more than one recipe, return the most complete one and name the others in warnings.
-- If the image is not a recipe, set isRecipe to false and leave the other fields empty.
-- transcription: every word of the recipe as it appears, line by line, for reference.`
+- transcription: every word of this recipe as it appears, line by line, for reference.
+- A recipe's introduction or headnote (even one mentioning another recipe on the page) belongs to it, as a
+  "note". Sidebars, ads, and tips that aren't part of a recipe are left out.
+- Include a recipe that is cut off at the edge of the image, with what is visible, and a warning saying so.
+- Don't warn that the image has other recipes: they are returned too.
+If the image is not a recipe, set isRecipe to false and return no recipes.`
 }
 
 async function callGemini(image: string, mimeType: string, prompt: string) {
@@ -100,7 +120,7 @@ async function callGemini(image: string, mimeType: string, prompt: string) {
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         contents: [{ role: 'user', parts: [{ text: prompt }, { inline_data: { mime_type: mimeType, data: image } }] }],
-        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: recipeSchema },
+        generationConfig: { responseMimeType: 'application/json', responseJsonSchema: responseSchema },
       }),
     },
   )
@@ -151,23 +171,30 @@ Deno.serve(async (req) => {
     : []
 
   try {
-    const draft = await callGemini(image, mimeType, buildPrompt({ id: category.id, name: category.name }, subcategories))
-    if (!draft.isRecipe) {
-      return reply(422, { error: "That photo doesn't look like a recipe. Try a clearer or closer photo." })
-    }
-    const blocks = (Array.isArray(draft.blocks) ? draft.blocks : [])
-      .filter((block: { type?: string; text?: string }) => BLOCK_TYPES.includes(block?.type ?? '') && block.text?.trim())
-      .map((block: { type: string; text: string }) => ({ type: block.type, text: block.text.trim() }))
-    return reply(200, {
-      recipe: {
+    const result = await callGemini(image, mimeType, buildPrompt({ id: category.id, name: category.name }, subcategories))
+    const recipes = (Array.isArray(result.recipes) ? result.recipes : [])
+      .map((draft: Record<string, unknown>) => ({
         title: String(draft.title ?? '').trim(),
         source: String(draft.source ?? '').trim(),
-        subcategory: subcategories.includes(draft.subcategory) ? draft.subcategory : '',
+        subcategory: subcategories.includes(String(draft.subcategory)) ? String(draft.subcategory) : '',
         category: category.id,
-        blocks,
+        blocks: (Array.isArray(draft.blocks) ? draft.blocks : [])
+          .filter((block: { type?: string; text?: string }) => BLOCK_TYPES.includes(block?.type ?? '') && block.text?.trim())
+          .map((block: { type: string; text: string }) => ({ type: block.type, text: block.text.trim() })),
         sourceText: String(draft.transcription ?? '').trim(),
-      },
-      warnings: (Array.isArray(draft.warnings) ? draft.warnings : []).map(String).slice(0, 10),
+        warnings: (Array.isArray(draft.warnings) ? draft.warnings : []).map(String).slice(0, 10),
+      }))
+      .filter((recipe: { title: string; blocks: unknown[] }) => recipe.title || recipe.blocks.length)
+      .slice(0, 12)
+    if (result.isRecipe === false || !recipes.length) {
+      return reply(422, { error: "That photo doesn't look like a recipe. Try a clearer or closer photo." })
+    }
+    const warnings = (Array.isArray(result.warnings) ? result.warnings : []).map(String).slice(0, 10)
+    return reply(200, {
+      recipes,
+      warnings,
+      // For app versions that read one recipe.
+      recipe: recipes[0],
     })
   } catch (error) {
     console.error(error)

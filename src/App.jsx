@@ -1162,7 +1162,7 @@ export default function App() {
   } else if (route.page === 'new') {
     content = <RecipeEditor key="new" defaultCategory={categoriesMap[route.category] ? route.category : undefined} categories={categories} summaries={recipes} onSaved={handleSaved} onDeleted={handleDeleted} />;
   } else if (route.page === 'import') {
-    content = <ImportPage key={`import-${route.category || ''}`} defaultCategory={categoriesMap[route.category] ? route.category : ''} categories={categories} summaries={recipes} onSaved={handleSaved} onDeleted={handleDeleted} />;
+    content = <ImportPage key={`import-${route.category || ''}`} defaultCategory={categoriesMap[route.category] ? route.category : ''} categories={categories} summaries={recipes} onSaved={handleSaved} onDeleted={handleDeleted} onChanged={loadCollection} />;
   } else if (detail.error && !online) content = <StatusMessage title="This recipe isn’t on this device." message={offlineCopy.meta ? 'It was added after your last download. Connect to see it.' : 'Download the recipes while you’re connected to read them offline.'} />;
   else if (detail.error) content = <StatusMessage title="That recipe didn't load." message="Refresh the page to try again." />;
   else if (detail.recipe === undefined) content = <StatusMessage title="Finding the recipe…" loading />;

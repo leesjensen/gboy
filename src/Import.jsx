@@ -92,13 +92,14 @@ function ReadingProgress({ photo, startedAt, done, onCancel }) {
   )
 }
 
-function PhotoReview({ previewUrl, warnings, onStartOver }) {
+function PhotoReview({ previewUrl, warnings, position, onSkip, onStartOver }) {
   return (
     <div className="mb-6 flex flex-col gap-4 rounded-[1.65rem] bg-white p-4 shadow-sm ring-1 ring-forest/8 sm:flex-row sm:p-5">
       <a href={previewUrl} target="_blank" rel="noreferrer" className="shrink-0" title="Open the photo full size">
         <img src={previewUrl} alt="The recipe photo" className="h-40 w-full rounded-xl object-cover sm:h-36 sm:w-28" />
       </a>
       <div className="min-w-0 flex-1 text-sm leading-6 text-forest/70">
+        {position && <p className="mb-1 text-[0.66rem] font-bold uppercase tracking-[0.18em] text-coral">{position}</p>}
         <p className="font-semibold text-forest">Check the draft against the photo before saving.</p>
         <p>The text was read automatically, so look closely at amounts, temperatures, and times.</p>
         {warnings.length > 0 && (
@@ -106,18 +107,116 @@ function PhotoReview({ previewUrl, warnings, onStartOver }) {
             {warnings.map((warning, index) => <li key={index}>⚠︎ {warning}</li>)}
           </ul>
         )}
-        <button type="button" onClick={onStartOver} className="mt-3 text-sm font-semibold text-coral">Use a different photo</button>
+        <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1">
+          {onSkip && <button type="button" onClick={onSkip} className="text-sm font-semibold text-forest/70 hover:text-forest">Skip this recipe</button>}
+          <button type="button" onClick={onStartOver} className="text-sm font-semibold text-coral">Use a different photo</button>
+        </div>
       </div>
     </div>
   )
 }
 
-export function ImportPage({ defaultCategory, categories, summaries, onSaved, onDeleted }) {
+const countOf = (recipe, type) => recipe.blocks.filter((block) => block.type === type).length
+const plural = (count, word) => `${count} ${word}${count === 1 ? '' : 's'}`
+
+// When a photo holds several recipes (a magazine page often has two or
+// three): choose which to import. All are selected to start.
+function RecipePicker({ photo, recipes, warnings, onReview, onStartOver }) {
+  const [selected, setSelected] = useState(() => recipes.map((_, index) => index))
+  const toggle = (index) => setSelected((current) => (current.includes(index) ? current.filter((item) => item !== index) : [...current, index].sort((a, b) => a - b)))
+  return (
+    <AdminShell crumb={<span className="text-forest">Add from a photo</span>} eyebrow="Add to the collection" title={`${recipes.length} recipes in this photo`}>
+      <div className="grid gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
+        <a href={photo.previewUrl} target="_blank" rel="noreferrer" title="Open the photo full size" className="self-start overflow-hidden rounded-2xl bg-white ring-1 ring-forest/8">
+          <img src={photo.previewUrl} alt="The recipe photo" className="max-h-96 w-full object-contain" />
+        </a>
+        <div>
+          <p className="mb-4 text-sm leading-6 text-forest/65">Choose the ones to add. Each opens as its own draft to check and save, one after another.</p>
+          {warnings.length > 0 && (
+            <ul className="mb-4 space-y-1 rounded-xl bg-gold-pale/70 px-3 py-2 text-sm text-forest/70">
+              {warnings.map((warning, index) => <li key={index}>⚠︎ {warning}</li>)}
+            </ul>
+          )}
+          <ul className="space-y-3">
+            {recipes.map((recipe, index) => {
+              const on = selected.includes(index)
+              const ingredients = recipe.blocks.filter((block) => block.type === 'ingredient')
+              return (
+                <li key={index}>
+                  <button type="button" aria-pressed={on} onClick={() => toggle(index)} className={`flex w-full gap-3.5 rounded-2xl p-4 text-left ring-1 transition ${on ? 'bg-white shadow-sm ring-forest/25' : 'bg-white/50 ring-forest/8 hover:bg-white'}`}>
+                    <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 transition ${on ? 'border-forest bg-forest text-white' : 'border-forest/25 bg-white'}`}>
+                      {on && <Icon name="check" className="size-3.5" />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className={`block font-serif text-lg font-semibold leading-snug ${on ? 'text-forest' : 'text-forest/50'}`}>{recipe.title || 'Untitled recipe'}</span>
+                      {recipe.source && <span className="block text-sm italic text-forest/55">From {recipe.source}</span>}
+                      <span className="mt-1 block text-xs font-semibold text-forest/45">
+                        {plural(ingredients.length, 'ingredient')} · {plural(countOf(recipe, 'step'), 'step')}
+                        {recipe.warnings?.length > 0 && <span className="text-coral"> · {plural(recipe.warnings.length, 'thing')} to check</span>}
+                      </span>
+                      {ingredients.length > 0 && (
+                        <span className="mt-1.5 line-clamp-2 block text-sm text-forest/55">
+                          {ingredients.slice(0, 4).map((block) => block.text).join(' · ')}{ingredients.length > 4 ? ' …' : ''}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+          <div className="mt-6 flex flex-wrap items-center gap-3">
+            <button type="button" disabled={!selected.length} onClick={() => onReview(selected)} className={primaryButton}>
+              {selected.length > 1 ? `Review ${selected.length} recipes` : selected.length ? 'Review this recipe' : 'Choose a recipe'}
+              <Icon name="arrow" className="size-4" />
+            </button>
+            <button type="button" onClick={() => setSelected(selected.length ? [] : recipes.map((_, index) => index))} className={quietButton}>
+              {selected.length ? 'Clear all' : 'Select all'}
+            </button>
+            <button type="button" onClick={onStartOver} className="text-sm font-semibold text-coral">Use a different photo</button>
+          </div>
+        </div>
+      </div>
+    </AdminShell>
+  )
+}
+
+// After working through several drafts: what was saved.
+function ImportSummary({ saved, onAnother }) {
+  return (
+    <AdminShell crumb={<span className="text-forest">Add from a photo</span>} eyebrow="Add to the collection" title={saved.length === 1 ? 'Recipe added' : `${saved.length} recipes added`}>
+      <ul className="space-y-2.5">
+        {saved.map((recipe) => (
+          <li key={recipe.id}>
+            <a href={`#/recipe/${recipe.id}`} className="group flex items-center justify-between gap-3 rounded-2xl bg-white p-4 shadow-sm ring-1 ring-forest/8 transition hover:ring-forest/25">
+              <span className="flex items-center gap-3">
+                <span className="grid size-7 shrink-0 place-items-center rounded-full bg-forest text-white"><Icon name="check" className="size-4" /></span>
+                <span className="font-serif text-lg font-semibold text-forest group-hover:text-coral">{recipe.title}</span>
+              </span>
+              <Icon name="arrow" className="size-4 shrink-0 text-forest/40 transition group-hover:translate-x-1 group-hover:text-coral" />
+            </a>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" onClick={onAnother} className={primaryButton}><Icon name="camera" className="size-4" /> Add from another photo</button>
+        <a href={`#/category/${saved[0].category}`} className={quietButton}>Go to {saved.length === 1 ? 'its' : 'the'} category</a>
+      </div>
+    </AdminShell>
+  )
+}
+
+export function ImportPage({ defaultCategory, categories, summaries, onSaved, onDeleted, onChanged }) {
   const [category, setCategory] = useState(defaultCategory || '')
   const [photo, setPhoto] = useState(null)
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
   const [result, setResult] = useState(null)
+  // The recipes chosen to review (indexes into result.recipes), the one being
+  // reviewed (an index into queue), and those saved so far.
+  const [queue, setQueue] = useState(null)
+  const [position, setPosition] = useState(0)
+  const [saved, setSaved] = useState([])
   const [startedAt, setStartedAt] = useState(0)
   // Each read gets a number, so a cancelled read's late answer is ignored.
   const readId = useRef(0)
@@ -164,7 +263,12 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
       setStatus('done')
       setTimeout(() => {
         if (id !== readId.current) return
-        setResult(draft)
+        // Older versions of the function return one recipe.
+        const recipes = draft.recipes?.length ? draft.recipes : [{ ...draft.recipe, warnings: draft.warnings || [] }]
+        setResult({ recipes, warnings: draft.recipes?.length ? draft.warnings || [] : [] })
+        setQueue(recipes.length === 1 ? [0] : null)
+        setPosition(0)
+        setSaved([])
         setStatus('idle')
       }, 700)
     } catch (err) {
@@ -179,15 +283,66 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
     setStatus('idle')
   }
 
+  function startOver() {
+    setResult(null)
+    setQueue(null)
+    setSaved([])
+  }
+
+  // Next draft, or the end: one recipe opens like any saved recipe; several
+  // end on a summary.
+  function advance(savedSoFar) {
+    if (position + 1 < queue.length) {
+      setPosition(position + 1)
+      window.scrollTo({ top: 0, behavior: 'instant' })
+      return
+    }
+    if (savedSoFar.length === 1 && queue.length === 1) return onSaved(savedSoFar[0])
+    if (!savedSoFar.length) {
+      // Everything skipped: back to choosing, or to a new photo.
+      if (result.recipes.length > 1) setQueue(null)
+      else startOver()
+      return
+    }
+    onChanged?.()
+    setQueue([])
+    window.scrollTo({ top: 0, behavior: 'instant' })
+  }
+
+  function handleSaved(recipe) {
+    const next = [...saved, recipe]
+    setSaved(next)
+    advance(next)
+  }
+
+  if (result && queue?.length === 0) return <ImportSummary saved={saved} onAnother={startOver} />
+
+  if (result && !queue) {
+    return <RecipePicker photo={photo} recipes={result.recipes} warnings={result.warnings} onReview={(chosen) => { setQueue(chosen); setPosition(0) }} onStartOver={startOver} />
+  }
+
   if (result) {
+    const index = queue[position]
+    const recipe = result.recipes[index]
+    // Saved drafts count as taken IDs for the ones still to come.
+    const known = [...summaries, ...saved.filter((item) => !summaries.some((summary) => summary.id === item.id))]
     return (
       <RecipeEditor
-        draft={result.recipe}
+        key={`draft-${index}`}
+        draft={recipe}
         image={photo.blob}
-        intro={<PhotoReview previewUrl={photo.previewUrl} warnings={result.warnings || []} onStartOver={() => setResult(null)} />}
+        intro={
+          <PhotoReview
+            previewUrl={photo.previewUrl}
+            warnings={[...result.warnings, ...(recipe.warnings || [])]}
+            position={queue.length > 1 ? `Recipe ${position + 1} of ${queue.length}${saved.length ? ` · ${saved.length} saved` : ''}` : null}
+            onSkip={queue.length > 1 ? () => advance(saved) : null}
+            onStartOver={startOver}
+          />
+        }
         categories={categories}
-        summaries={summaries}
-        onSaved={onSaved}
+        summaries={known}
+        onSaved={handleSaved}
         onDeleted={onDeleted}
       />
     )
