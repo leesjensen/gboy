@@ -227,8 +227,8 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
   useEffect(() => () => photo && URL.revokeObjectURL(photo.previewUrl), [photo])
 
   const subcategories = useMemo(
-    () => [...new Set(summaries.filter((item) => item.category === category).map((item) => item.subcategory).filter(Boolean))].sort(),
-    [summaries, category],
+    () => (categories.find((item) => item.id === category)?.subcategories || []).map((item) => item.name),
+    [categories, category],
   )
 
   async function choosePhoto(event) {
@@ -264,7 +264,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
         choices: auto ? categories.map((item) => ({
           id: item.id,
           name: item.name,
-          subcategories: [...new Set(summaries.filter((summary) => summary.category === item.id).map((summary) => summary.subcategory).filter(Boolean))].sort(),
+          subcategories: (item.subcategories || []).map((subcategory) => subcategory.name),
         })) : undefined,
       })
       if (id !== readId.current) return

@@ -17,8 +17,19 @@ export const supabase = isConfigured
 // PostgREST aliases map the table columns onto the app's camelCase shape.
 const summaryColumns = 'id, title, category:category_id, subcategory, sourcePage:source_page'
 const detailColumns = `${summaryColumns}, source, sourceEndPage:source_end_page, blocks, sourceText:source_text, sourceImage:source_image`
-const categoryColumns = 'id, name, sortOrder:sort_order, icon, tint, description'
+const categoryColumns = 'id, name, sortOrder:sort_order, icon, tint, description, subcategories(id, name, position)'
+const subcategoryColumns = 'id, name, position'
 const pageSize = 1000
+
+// Each category's subcategories in their set order (a download made before
+// subcategories had rows has none).
+const withSubcategories = (categories) => categories?.map((category) => ({
+  ...category,
+  subcategories: [...(category.subcategories || [])].sort((a, b) => a.position - b.position || a.name.localeCompare(b.name)),
+})) ?? null
+
+// Recipes with no subcategory have null; the app uses ''.
+const withSubcategoryText = (recipe) => (recipe && recipe.subcategory == null ? { ...recipe, subcategory: '' } : recipe)
 
 function check({ data, error }) {
   if (error) throw error
@@ -97,7 +108,7 @@ async function fetchAllPages(columns, { size = pageSize, onPage, tune = asIs } =
     const { data, error, count } = await tune(supabase.from('recipes').select(columns, { count: from ? undefined : 'exact' })
       .order('title').order('id').range(from, from + size - 1))
     if (error) throw error
-    rows.push(...data)
+    rows.push(...data.map(withSubcategoryText))
     onPage?.(rows.length, count)
     if (data.length < size) return rows
   }
@@ -105,8 +116,8 @@ async function fetchAllPages(columns, { size = pageSize, onPage, tune = asIs } =
 
 export async function fetchCategories() {
   return withOfflineFallback(
-    async (tune) => check(await tune(supabase.from('categories').select(categoryColumns).order('sort_order'))),
-    getOfflineCategories,
+    async (tune) => withSubcategories(check(await tune(supabase.from('categories').select(categoryColumns).order('sort_order')))),
+    async () => withSubcategories(await getOfflineCategories()),
   )
 }
 
@@ -123,8 +134,8 @@ export async function fetchRecipeSummaries() {
 
 export async function fetchRecipe(id) {
   return withOfflineFallback(
-    async (tune) => check(await tune(supabase.from('recipes').select(detailColumns).eq('id', id).maybeSingle())),
-    () => getOfflineRecipe(id),
+    async (tune) => withSubcategoryText(check(await tune(supabase.from('recipes').select(detailColumns).eq('id', id).maybeSingle()))),
+    async () => withSubcategoryText(await getOfflineRecipe(id)),
   )
 }
 
@@ -141,7 +152,7 @@ function toRow(recipe) {
   return {
     title: recipe.title.trim(),
     category_id: recipe.category,
-    subcategory: recipe.subcategory.trim(),
+    subcategory: recipe.subcategory.trim() || null,
     source: recipe.source.trim(),
     source_page: recipe.sourcePage || null,
     source_end_page: recipe.sourceEndPage || null,
@@ -184,6 +195,43 @@ export async function deleteCategory(id) {
 export async function reorderCategories(ids) {
   const { error } = await supabase.rpc('reorder_categories', { p_ids: ids })
   if (error) throw friendlyCategoryError(error)
+}
+
+// Subcategories (#/category/:id/edit). Writes need an admin grant on '*'.
+export async function createSubcategory(categoryId, name, position) {
+  const { data, error } = await supabase.from('subcategories')
+    .insert({ category_id: categoryId, name: name.trim(), position }).select(subcategoryColumns).single()
+  if (error) throw friendlySubcategoryError(error, name)
+  return data
+}
+
+// Renaming also renames it on the category's recipes.
+export async function renameSubcategory(id, name) {
+  const { data, error } = await supabase.from('subcategories').update({ name: name.trim() }).eq('id', id).select(subcategoryColumns)
+  if (error) throw friendlySubcategoryError(error, name)
+  if (!data.length) throw new Error('Your account is not allowed to edit subcategories.')
+  return data[0]
+}
+
+// ids: every subcategory id of the category, in the new order.
+export async function reorderSubcategories(categoryId, ids) {
+  const { error } = await supabase.rpc('reorder_subcategories', { p_category: categoryId, p_ids: ids })
+  if (error) throw friendlySubcategoryError(error)
+}
+
+// moveTo: another subcategory's id to move its recipes to (a merge); without
+// it they keep no subcategory. Returns how many recipes it had.
+export async function deleteSubcategory(id, moveTo = null) {
+  const { data, error } = await supabase.rpc('delete_subcategory', { p_id: id, p_move_to: moveTo })
+  if (error) throw friendlySubcategoryError(error)
+  return data
+}
+
+function friendlySubcategoryError(error, name = '') {
+  if (error?.code === '23505') return new Error(`This category already has a subcategory called “${name.trim()}”. To combine the two, delete one and move its recipes to the other.`)
+  if (error?.code === '23514') return new Error('Give the subcategory a name of 60 characters or fewer.')
+  if (error?.code === '42501') return new Error(error.message?.startsWith('Your account') ? error.message : 'Your account is not allowed to edit subcategories.')
+  return new Error(error?.message || 'That change could not be saved.')
 }
 
 function friendlyCategoryError(error) {

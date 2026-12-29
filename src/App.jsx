@@ -210,21 +210,17 @@ function hashString(text) {
 }
 
 // Lighter or deeper versions of the category color, one per subcategory (in
-// name order within its category), so a page of desserts mixes cakes,
+// its category's order), so a page of desserts mixes cakes,
 // cookies, and pies at a glance. Six covers the largest category.
 const subcategoryShades = ['bg-white/50', 'bg-forest/[0.06]', 'bg-white/25', 'bg-forest/[0.1]', 'bg-white/10', 'bg-forest/[0.03]'];
 // Card details shared from App: subcategory shade positions and each
 // category's name, icon and tint.
 const CardContext = createContext({ shades: {}, categories: {} });
 
-function subcategoryShadeIndex(recipes) {
-  const byCategory = {};
-  for (const recipe of recipes) {
-    if (recipe.subcategory) (byCategory[recipe.category] ||= new Set()).add(recipe.subcategory);
-  }
+function subcategoryShadeIndex(categories) {
   const index = {};
-  for (const [category, names] of Object.entries(byCategory)) {
-    [...names].sort().forEach((name, position) => (index[`${category}/${name}`] = position));
+  for (const category of categories) {
+    (category.subcategories || []).forEach(({ name }, position) => (index[`${category.id}/${name}`] = position));
   }
   return index;
 }
@@ -414,7 +410,11 @@ function CategoryPage({ categoryId, initialSort, recipes, categoriesMap, canEdit
   }
 
   const source = categoryId === 'all' ? recipes : category?.recipes || [];
-  const subcategories = [...new Set(source.map((recipe) => recipe.subcategory).filter(Boolean))];
+  // The category's subcategories in their set order, only those with recipes.
+  const used = new Set(source.map((recipe) => recipe.subcategory).filter(Boolean));
+  const subcategories = categoryId === 'all'
+    ? [...used].sort()
+    : [...(category?.subcategories || []).map((item) => item.name).filter((name) => used.delete(name)), ...used];
   const compare = sortOptions.find((option) => option.id === sort).compare;
   const visible = source.filter((recipe) => selectedSubcategory === 'All' || recipe.subcategory === selectedSubcategory).sort(compare);
 
@@ -1137,7 +1137,7 @@ export default function App() {
   }, []);
 
   const allCategories = useMemo(() => categoryRecipes(categories, recipes || []), [categories, recipes]);
-  const cardContext = useMemo(() => ({ shades: subcategoryShadeIndex(recipes || []), categories: Object.fromEntries(categories.map((category) => [category.id, withCategoryDefaults(category)])) }), [recipes, categories]);
+  const cardContext = useMemo(() => ({ shades: subcategoryShadeIndex(categories), categories: Object.fromEntries(categories.map((category) => [category.id, withCategoryDefaults(category)])) }), [recipes, categories]);
   const recipesById = useMemo(() => Object.fromEntries((recipes || []).map((recipe) => [recipe.id, recipe])), [recipes]);
   const categoriesMap = useMemo(() => Object.fromEntries(allCategories.map((category) => [category.id, category])), [allCategories]);
   const detailId = ['recipe', 'edit', 'cook'].includes(route.page) ? route.id : null;

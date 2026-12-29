@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AdminShell, inputClass, labelClass, primaryButton, quietButton, slugify } from './Admin.jsx'
-import { createCategory, deleteCategory, reorderCategories, updateCategory } from './supabase.js'
+import { createCategory, createSubcategory, deleteCategory, deleteSubcategory, renameSubcategory, reorderCategories, reorderSubcategories, updateCategory } from './supabase.js'
 import { Icon } from './ui.jsx'
 
 // Glyphs that render as text (not emoji) in the serif font, including the
@@ -236,6 +236,151 @@ function CategoryRow({ category, index, total, busy, onMove, onEdit, onDelete })
   )
 }
 
+const recipeCount = (count) => `${count} ${count === 1 ? 'recipe' : 'recipes'}`
+const roundButton = 'grid size-7 place-items-center rounded-full text-forest/60 transition hover:bg-cream hover:text-forest disabled:opacity-25'
+
+// One subcategory: rename in place, move up or down, or delete (moving its
+// recipes to another subcategory first, which merges the two).
+function SubcategoryRow({ item, index, others, busy, run, onMove }) {
+  const [mode, setMode] = useState('view')
+  const [name, setName] = useState(item.name)
+  const [moveTo, setMoveTo] = useState('')
+  useEffect(() => setName(item.name), [item.name])
+
+  async function rename(event) {
+    event.preventDefault()
+    if (name.trim() === item.name) return setMode('view')
+    if (await run(() => renameSubcategory(item.id, name), `Renamed ${item.name} to ${name.trim()}${item.count ? ` on ${recipeCount(item.count)}` : ''}.`)) setMode('view')
+  }
+
+  async function remove() {
+    const target = others.find((other) => String(other.id) === moveTo)
+    const message = !item.count ? `Deleted ${item.name}.`
+      : target ? `Moved ${recipeCount(item.count)} to ${target.name} and deleted ${item.name}.`
+        : `Deleted ${item.name}; its ${recipeCount(item.count)} now have no subcategory.`
+    await run(() => deleteSubcategory(item.id, target ? target.id : null), message)
+  }
+
+  return (
+    <li className="rounded-2xl bg-cream/60 p-3 ring-1 ring-forest/8">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex gap-0.5">
+          <button type="button" aria-label={`Move ${item.name} up`} onClick={() => onMove(index, -1)} disabled={busy || index === 0} className={roundButton}><Icon name="up" className="size-4" /></button>
+          <button type="button" aria-label={`Move ${item.name} down`} onClick={() => onMove(index, 1)} disabled={busy || index === others.length} className={roundButton}><Icon name="down" className="size-4" /></button>
+        </div>
+        {mode === 'rename' ? (
+          <form onSubmit={rename} className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <input aria-label={`New name for ${item.name}`} autoFocus required maxLength={60} value={name} onChange={(event) => setName(event.target.value)} className={`${inputClass} min-w-40 flex-1 py-2`} />
+            <button type="submit" disabled={busy || !name.trim()} className={quietButton}>Save</button>
+            <button type="button" onClick={() => { setName(item.name); setMode('view') }} disabled={busy} className={quietButton}>Cancel</button>
+          </form>
+        ) : (
+          <>
+            <p className="min-w-0 flex-1 font-semibold text-forest">
+              {item.name} <span className="ml-1 text-xs font-normal text-forest/45">{recipeCount(item.count)}</span>
+            </p>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setMode('rename')} disabled={busy} className={quietButton}><Icon name="edit" className="size-4" /> Rename</button>
+              <button type="button" aria-label={`Delete ${item.name}`} onClick={() => setMode(mode === 'delete' ? 'view' : 'delete')} disabled={busy} className="grid size-10 place-items-center rounded-full text-forest/55 ring-1 ring-forest/12 transition hover:bg-coral-pale hover:text-forest disabled:opacity-35">
+                <Icon name="trash" className="size-4" />
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+      {mode === 'delete' && (
+        <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-forest/10 pt-3 text-sm text-forest/70">
+          {item.count > 0 ? (
+            <label className="flex flex-wrap items-center gap-2">
+              Move its {recipeCount(item.count)} to
+              <select value={moveTo} onChange={(event) => setMoveTo(event.target.value)} className={`${inputClass} w-auto py-2`}>
+                <option value="">No subcategory</option>
+                {others.map((other) => <option key={other.id} value={other.id}>{other.name}</option>)}
+              </select>
+            </label>
+          ) : <span>Delete {item.name}?</span>}
+          <button type="button" onClick={remove} disabled={busy} className={`${quietButton} text-coral`}>Delete {item.name}</button>
+          <button type="button" onClick={() => setMode('view')} disabled={busy} className={quietButton}>Keep it</button>
+        </div>
+      )}
+    </li>
+  )
+}
+
+// The category's subcategories, in the order its page shows them. Each change
+// saves right away.
+function SubcategoryManager({ category, onChanged }) {
+  const [order, setOrder] = useState(category.subcategories || [])
+  const [name, setName] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  useEffect(() => setOrder(category.subcategories || []), [category.subcategories])
+
+  const counts = useMemo(() => {
+    const result = {}
+    for (const recipe of category.recipes || []) result[recipe.subcategory || ''] = (result[recipe.subcategory || ''] || 0) + 1
+    return result
+  }, [category.recipes])
+  const items = order.map((item) => ({ ...item, count: counts[item.name] || 0 }))
+
+  async function run(work, message) {
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      await work()
+      await onChanged()
+      setNotice(message)
+      return true
+    } catch (err) {
+      setError(err.message || 'That change could not be saved.')
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function move(index, step) {
+    const next = [...order]
+    ;[next[index], next[index + step]] = [next[index + step], next[index]]
+    setOrder(next)
+    if (!(await run(() => reorderSubcategories(category.id, next.map((item) => item.id)), 'Order saved.'))) setOrder(category.subcategories || [])
+  }
+
+  async function add(event) {
+    event.preventDefault()
+    const position = order.length ? Math.max(...order.map((item) => item.position)) + 1 : 0
+    if (await run(() => createSubcategory(category.id, name, position), `Added ${name.trim()}.`)) setName('')
+  }
+
+  return (
+    <section className="mt-6 rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-7">
+      <h2 className="font-serif text-2xl font-semibold text-forest">Subcategories</h2>
+      <p className="mt-1 max-w-2xl text-sm leading-6 text-forest/60">
+        They divide {category.name} on its page, in this order, and each recipe can be in one. Renaming one renames it on its recipes; to combine two, delete one and move its recipes to the other.
+      </p>
+      <div className="mt-5 space-y-3">
+        <ErrorNote message={error} />
+        {notice && <p role="status" className="rounded-2xl bg-sage-pale px-4 py-3 text-sm text-forest">{notice}</p>}
+        {items.length ? (
+          <ul className="space-y-2">
+            {items.map((item, index) => (
+              <SubcategoryRow key={item.id} item={item} index={index} others={items.filter((other) => other.id !== item.id)} busy={busy} run={run} onMove={move} />
+            ))}
+          </ul>
+        ) : <p className="text-sm text-forest/50">{category.name} has no subcategories yet.</p>}
+        {counts[''] > 0 && items.length > 0 && <p className="text-xs text-forest/45">{recipeCount(counts[''])} {counts[''] === 1 ? 'has' : 'have'} no subcategory.</p>}
+        <form onSubmit={add} className="flex flex-wrap gap-2 pt-1">
+          <label htmlFor="new-subcategory" className="sr-only">New subcategory</label>
+          <input id="new-subcategory" maxLength={60} value={name} onChange={(event) => setName(event.target.value)} placeholder="New subcategory, like Cookies" className={`${inputClass} min-w-48 flex-1`} />
+          <button type="submit" disabled={busy || !name.trim()} className={primaryButton}><Icon name="plus" className="size-4" /> Add</button>
+        </form>
+      </div>
+    </section>
+  )
+}
+
 const blankCategory = { id: '', name: '', icon: '✦', tint: 'sage', description: '', count: 0 }
 
 // Edit mode for #/categories: add, edit, reorder and delete categories.
@@ -358,6 +503,7 @@ export function CategoryEditPage({ category, onChanged }) {
       title={category.name}
     >
       <CategoryForm initial={category} isNew={false} takenIds={[]} onSave={save} onCancel={() => (window.location.hash = back)} onDelete={remove} showHeading={false} />
+      <SubcategoryManager category={category} onChanged={onChanged} />
     </AdminShell>
   )
 }

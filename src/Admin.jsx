@@ -211,9 +211,11 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
 
   const id = isNew && !idTouched ? slugify(form.title) : form.id
   const subcategories = useMemo(
-    () => [...new Set(summaries.filter((item) => item.category === form.category).map((item) => item.subcategory).filter(Boolean))].sort(),
-    [summaries, form.category],
+    () => (categories.find((item) => item.id === form.category)?.subcategories || []).map((item) => item.name),
+    [categories, form.category],
   )
+  // A draft's (or an older recipe's) subcategory that isn't in the list.
+  const unlisted = form.subcategory && !subcategories.includes(form.subcategory)
 
   const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
   const updateBlock = (key, changes) => setBlocks((current) => current.map((block) => (block.key === key ? { ...block, ...changes } : block)))
@@ -236,6 +238,7 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
     try {
       const payload = {
         ...form,
+        subcategory: unlisted ? '' : form.subcategory,
         id,
         sourceText: draft?.sourceText || '',
         sourcePage: Number(form.sourcePage) || null,
@@ -298,14 +301,18 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
           </div>
           <div>
             <label htmlFor="category" className={labelClass}>Category</label>
-            <select id="category" value={form.category} onChange={set('category')} className={inputClass}>
+            <select id="category" value={form.category} onChange={(event) => setForm((current) => ({ ...current, category: event.target.value, subcategory: '' }))} className={inputClass}>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
           </div>
           <div>
             <label htmlFor="subcategory" className={labelClass}>Subcategory (optional)</label>
-            <input id="subcategory" list="subcategory-options" value={form.subcategory} onChange={set('subcategory')} className={inputClass} />
-            <datalist id="subcategory-options">{subcategories.map((name) => <option key={name} value={name} />)}</datalist>
+            <select id="subcategory" value={unlisted ? '' : form.subcategory} onChange={set('subcategory')} className={inputClass} disabled={!subcategories.length}>
+              <option value="">{subcategories.length ? 'None' : 'This category has none'}</option>
+              {subcategories.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+            {unlisted && <p className="mt-1.5 text-xs text-coral">“{form.subcategory}” isn’t one of this category’s subcategories, so choose one or None.</p>}
+            <p className="mt-1.5 text-xs text-forest/45">Subcategories are set up on the category’s edit page.</p>
           </div>
           <div>
             <label htmlFor="source-page" className={labelClass}>Book page (optional)</label>
