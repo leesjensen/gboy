@@ -318,6 +318,50 @@ export async function fetchMyCooking(recipeId, userId) {
   }
 }
 
+// Shopping cart (install/supabase/migrations/*_shopping_cart.sql): the
+// signed-in user's ingredient lines, oldest recipe first, in recipe order.
+const cartColumns = 'id, recipeId:recipe_id, recipeTitle:recipe_title, scale, section, text, position, checked, addedAt:added_at'
+
+function toCartItem(row) {
+  return { ...row, scale: Number(row.scale) }
+}
+
+export async function fetchShoppingCart() {
+  const rows = check(await supabase.from('shopping_cart_items').select(cartColumns).order('added_at').order('position').order('id'))
+  return rows.map(toCartItem)
+}
+
+// Puts a recipe's lines ([{ text, section }], already scaled) in the cart,
+// replacing that recipe's earlier lines. Returns the new items.
+export async function addToShoppingCart(recipe, scale, items) {
+  const { data, error } = await supabase.rpc('add_to_shopping_cart', {
+    p_recipe_id: recipe.id, p_recipe_title: recipe.title, p_scale: scale, p_items: items,
+  })
+  if (error) throw cartError(error)
+  return data.map((row) => toCartItem({
+    id: row.id, recipeId: row.recipe_id, recipeTitle: row.recipe_title, scale: row.scale, section: row.section,
+    text: row.text, position: row.position, checked: row.checked, addedAt: row.added_at,
+  }))
+}
+
+export async function setCartItemChecked(id, checked) {
+  const { error } = await supabase.from('shopping_cart_items').update({ checked }).eq('id', id)
+  if (error) throw cartError(error)
+}
+
+// ids: the items to remove; omit to empty the whole cart.
+export async function removeCartItems(ids) {
+  let query = supabase.from('shopping_cart_items').delete()
+  query = ids ? query.in('id', ids) : query.gte('id', 0)
+  const { error } = await query
+  if (error) throw cartError(error)
+}
+
+function cartError(error) {
+  if (isNetworkError(error)) return Object.assign(new Error("You're offline. The cart will catch up when you're connected."), { offline: true })
+  return error
+}
+
 // Ranked full-text search (install/supabase/migrations/*_search_recipes.sql).
 export async function searchRecipes(query, limit = 50) {
   return withOfflineFallback(async (tune) => {

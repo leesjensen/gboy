@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { findDurations, formatClock, ingredientsForSteps, recipeColumns, scaleIngredient } from './cooking.js'
+import { findDurations, formatClock, ingredientsForSteps, recipeColumns, scaleIngredient, scales } from './cooking.js'
 import {
   addMinute, checkFinished, notificationState, pauseTimer, remainingSeconds, removeTimer, requestNotifications,
   getTimers, resumeTimer, startTimer, stopAlarm, useTimers,
@@ -10,14 +10,6 @@ import { useVoiceCommands } from './voiceCommands.js'
 import { noteLocalCooked } from './cooked.js'
 import { fetchMyRating, rateRecipe, recordCooking } from './supabase.js'
 import { Icon, StarInput } from './ui.jsx'
-
-const scales = [
-  { value: 0.5, label: '½×' },
-  { value: 1, label: '1×' },
-  { value: 1.5, label: '1½×' },
-  { value: 2, label: '2×' },
-  { value: 3, label: '3×' },
-]
 
 // Progress for one recipe, kept on this device: checked ingredients and
 // steps, the current step, the serving scale, and the steps view.
@@ -146,7 +138,11 @@ function VoiceStatus({ voice }) {
 
 // Asks before tapping does something drastic: the first tap arms the button
 // ("Tap again to clear"), a second within a few seconds acts.
-function ConfirmButton({ onConfirm, children, confirmLabel, className }) {
+// A button that asks for a second tap. className is the layout (size,
+// padding, shape); idleClassName and armedClassName are the colours, kept
+// apart so the armed look isn't fighting the idle hover colours (a tap leaves
+// :hover stuck on phones).
+export function ConfirmButton({ onConfirm, children, confirmLabel, className, idleClassName = 'text-forest/70 ring-1 ring-forest/15 hover:bg-white hover:text-forest', armedClassName = 'bg-coral text-white ring-1 ring-coral' }) {
   const [armed, setArmed] = useState(false)
   useEffect(() => {
     if (!armed) return undefined
@@ -154,7 +150,7 @@ function ConfirmButton({ onConfirm, children, confirmLabel, className }) {
     return () => clearTimeout(timer)
   }, [armed])
   return (
-    <button type="button" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))} className={`${className} ${armed ? 'bg-coral text-white ring-coral' : ''}`}>
+    <button type="button" onClick={() => (armed ? (setArmed(false), onConfirm()) : setArmed(true))} className={`${className} ${armed ? armedClassName : idleClassName}`}>
       {armed ? confirmLabel : children}
     </button>
   )
@@ -523,7 +519,7 @@ function TimedText({ text, onTimer, large = false, done = false }) {
   return parts
 }
 
-function CheckCircle({ checked }) {
+export function CheckCircle({ checked }) {
   return (
     <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full border-2 transition ${checked ? 'border-forest bg-forest text-white' : 'border-forest/25 bg-white'}`}>
       {checked && <Icon name="check" className="size-3.5" />}
@@ -938,7 +934,7 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
             </select>
           </label>
           {hasProgress(progress) && (
-            <ConfirmButton onConfirm={() => { startOver(); setShowResume(false) }} confirmLabel="Tap again to clear" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold text-forest/70 ring-1 ring-forest/15 transition hover:bg-white">
+            <ConfirmButton onConfirm={() => { startOver(); setShowResume(false) }} confirmLabel="Tap again to clear" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-semibold transition">
               <Icon name="restart" className="size-4" /> Start over
             </ConfirmButton>
           )}

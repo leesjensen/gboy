@@ -64,6 +64,17 @@ export function formatAmount(value) {
 
 const leadingQuantity = new RegExp(`^(\\s*)(${amountPattern})(?:(\\s*(?:-|–|to)\\s*)(${amountPattern}))?(?=[\\s(a-zA-Z]|$)`)
 
+// Serving sizes offered in cooking mode and when adding to the shopping cart.
+export const scales = [
+  { value: 0.5, label: '½×' },
+  { value: 1, label: '1×' },
+  { value: 1.5, label: '1½×' },
+  { value: 2, label: '2×' },
+  { value: 3, label: '3×' },
+]
+
+export const scaleLabel = (value) => scales.find((option) => option.value === value)?.label || `${value}×`
+
 // Scales the quantity (or range) at the start of an ingredient line.
 // Returns { text, scaled } where scaled says whether a quantity was found.
 export function scaleIngredient(text, factor) {
@@ -73,6 +84,10 @@ export function scaleIngredient(text, factor) {
   const second = match[4] ? parseAmount(match[4]) : null
   if (!Number.isFinite(first) || (match[4] && !Number.isFinite(second))) return { text, scaled: false }
   if (factor === 1) return { text, scaled: true }
+  // "1-1/2 teaspoons" is one and a half, not a range from 1 down to ½.
+  if (match[4] && match[3] === '-' && Number.isInteger(first) && second < 1) {
+    return { text: match[1] + formatAmount((first + second) * factor) + text.slice(match[0].length), scaled: true }
+  }
   const amount = formatAmount(first * factor) + (match[4] ? `${match[3]}${formatAmount(second * factor)}` : '')
   return { text: match[1] + amount + text.slice(match[0].length), scaled: true }
 }

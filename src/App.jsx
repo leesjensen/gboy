@@ -1,6 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { RecipeEditor, SignInPage } from './Admin.jsx';
 import { CategoriesPage, CategoryEditPage } from './Categories.jsx';
+import { AddToCartButton, CartHeaderLink, CartPage } from './Cart.jsx';
+import { loadCart } from './cart.js';
 import { CookPage, TimerTray } from './Cook.jsx';
 import { recipeColumns } from './cooking.js';
 import { recallBrowse, rememberBrowse } from './browse.js';
@@ -36,6 +38,7 @@ function parseRoute() {
   if (segments[0] === 'import') return { page: 'import', category: segments[1] };
   if (segments[0] === 'account' || segments[0] === 'admin') return { page: 'account' };
   if (segments[0] === 'offline') return { page: 'offline' };
+  if (segments[0] === 'cart') return { page: 'cart' };
   if (segments[0] === 'categories') return { page: 'categories', editing: segments[1] === 'edit' };
   if (segments[0] === 'search') {
     try {
@@ -87,6 +90,7 @@ function Header({ canEdit, signedIn, page }) {
             <Icon name="search" className="size-5" />
           </a>
           <OfflineHeaderLink />
+          <CartHeaderLink />
           <a href="#/category/all" className="text-sm font-medium text-forest/70 transition hover:text-forest">
             Browse recipes
           </a>
@@ -751,6 +755,7 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
             <a href={`#/recipe/${recipe.id}/cook`} className="inline-flex items-center gap-2.5 rounded-full bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-forest/15 transition hover:bg-forest-light">
               <Icon name="pot" className="size-5" /> Start cooking
             </a>
+            <AddToCartButton recipe={recipe} userId={userId} />
             <MyCooking recipeId={recipe.id} userId={userId} />
           </div>
 
@@ -992,6 +997,7 @@ export default function App() {
   const [recipes, setRecipes] = useState(null);
   const [loadError, setLoadError] = useState(false);
   const [session, setSession] = useState(null);
+  const [sessionChecked, setSessionChecked] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
   const [canEditCategories, setCanEditCategories] = useState(false);
   const [recipeVersion, setRecipeVersion] = useState(0);
@@ -1023,7 +1029,10 @@ export default function App() {
 
   useEffect(() => {
     if (!isConfigured) return undefined;
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setSessionChecked(true);
+    });
     const { data } = supabase.auth.onAuthStateChange((event, nextSession) => {
       setSession(nextSession);
       // Back to the page where "Sign in" was tapped.
@@ -1036,6 +1045,10 @@ export default function App() {
   }, []);
 
   const userId = session?.user?.id;
+  useEffect(() => {
+    if (sessionChecked) loadCart(userId || null);
+  }, [userId, sessionChecked]);
+
   useEffect(() => {
     if (!userId) {
       setCanEdit(false);
@@ -1094,7 +1107,12 @@ export default function App() {
   if (!isConfigured) content = <StatusMessage title="The recipe box isn't connected yet." message="Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.local (install/supabase/write_env_local.sh writes them), then restart the dev server." />;
   else if (route.page === 'offline') content = <OfflinePage totalRecipes={recipes?.length} />;
   else if (route.page === 'account' && !online && !session) content = <StatusMessage title="Signing in needs a connection." message="You can still browse any recipes you’ve downloaded." />;
-  else if (loadError && !online) content = <OfflineEmpty />;
+  // The cart doesn't need the recipe collection, so it opens offline too.
+  else if (route.page === 'cart') {
+    if (!sessionChecked) content = <StatusMessage title="Opening your cart…" loading />;
+    else if (!session && !online) content = <StatusMessage title="Signing in needs a connection." message="Sign in while you’re connected to use a shopping cart." />;
+    else content = session ? <CartPage /> : <SignInPage session={session} canEdit={canEdit} onSignOut={signOut} />;
+  } else if (loadError && !online) content = <OfflineEmpty />;
   else if (loadError) content = <StatusMessage title="The recipe box is taking a moment." message="Refresh the page to load the collection." />;
   else if (route.page === 'account') content = <SignInPage session={session} canEdit={canEdit} canEditCategories={canEditCategories} onSignOut={signOut} />;
   else if (!recipes) content = <StatusMessage title="Opening the recipe box…" loading />;
