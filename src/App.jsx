@@ -52,12 +52,12 @@ function parseRoute() {
 
 function Brand({ onClick }) {
   return (
-    <a href="#/" onClick={onClick} className="flex items-center gap-3 text-forest" aria-label="GBoy, the Giant Book of Yum: home">
+    <a href="#/" onClick={onClick} className="flex items-center gap-3 text-forest" aria-label="Lisa's Giant Book of Yum: home">
       <span className="grid size-10 place-items-center rounded-2xl bg-forest text-cream shadow-sm">
         <Icon name="leaf" className="size-5" />
       </span>
       <span className="leading-tight">
-        <span className="block font-serif text-[1.05rem] font-semibold tracking-tight">GBoy</span>
+        <span className="block font-serif text-[1.05rem] font-semibold tracking-tight">Lisa's</span>
         <span className="block text-[0.62rem] font-semibold uppercase tracking-[0.19em] text-forest/60">Giant Book of Yum</span>
       </span>
     </a>
@@ -605,7 +605,10 @@ function neighbors(recipe, recipes, categoryName) {
     list = browse.ids.filter((id) => byId.has(id) || id === recipe.id);
     label = browse.label;
   } else {
-    list = recipes.filter((item) => item.category === recipe.category).sort((a, b) => a.title.localeCompare(b.title)).map((item) => item.id);
+    list = recipes
+      .filter((item) => item.category === recipe.category)
+      .sort((a, b) => a.title.localeCompare(b.title))
+      .map((item) => item.id);
     label = categoryName;
   }
   const at = list.indexOf(recipe.id);
@@ -630,14 +633,25 @@ function RecipeNav({ recipe, recipes, categoryName }) {
   const link = (target, direction) => {
     const className = 'grid size-9 place-items-center rounded-full transition';
     const icon = <Icon name="arrow" className={`size-4 ${direction === 'previous' ? 'rotate-180' : ''}`} />;
-    if (!target) return <span className={`${className} text-forest/20`} aria-hidden="true">{icon}</span>;
+    if (!target)
+      return (
+        <span className={`${className} text-forest/20`} aria-hidden="true">
+          {icon}
+        </span>
+      );
     const text = `${direction === 'previous' ? 'Previous' : 'Next'}: ${target.title}`;
-    return <a href={`#/recipe/${target.id}`} rel={direction === 'previous' ? 'prev' : 'next'} aria-label={text} title={text} className={`${className} text-forest/55 hover:bg-white hover:text-forest hover:shadow-sm`}>{icon}</a>;
+    return (
+      <a href={`#/recipe/${target.id}`} rel={direction === 'previous' ? 'prev' : 'next'} aria-label={text} title={text} className={`${className} text-forest/55 hover:bg-white hover:text-forest hover:shadow-sm`}>
+        {icon}
+      </a>
+    );
   };
   return (
     <nav aria-label="Previous and next recipe" className="-mt-2 flex shrink-0 items-center gap-0.5 text-xs font-medium text-forest/45" title={`${nav.position} of ${nav.total} in ${nav.label}`}>
       {link(nav.previous, 'previous')}
-      <span className="hidden px-1 tabular-nums sm:inline">{nav.position} / {nav.total}</span>
+      <span className="hidden px-1 tabular-nums sm:inline">
+        {nav.position} / {nav.total}
+      </span>
       {link(nav.next, 'next')}
     </nav>
   );
@@ -654,7 +668,10 @@ function MyCooking({ recipeId, userId }) {
   return (
     <div className="min-w-0 text-sm leading-6 text-forest/65">
       <p>
-        You last cooked this <strong className="font-semibold text-forest" title={formatDate(mine.lastCooked)}>{formatAgo(mine.lastCooked)}</strong>
+        You last cooked this{' '}
+        <strong className="font-semibold text-forest" title={formatDate(mine.lastCooked)}>
+          {formatAgo(mine.lastCooked)}
+        </strong>
         <span className="text-forest/45"> · {mine.count === 1 ? 'once' : `${mine.count} times`}</span>
         {mine.notes.length > 0 && (
           <>
@@ -671,7 +688,9 @@ function MyCooking({ recipeId, userId }) {
           {mine.notes.map((item) => (
             <li key={item.cookedAt} className="flex gap-2 text-forest/60">
               <Icon name="note" className="mt-1 size-4 shrink-0 text-forest/35" />
-              <span><span className="text-forest/40">{formatDate(item.cookedAt)}:</span> <span className="italic">{item.note}</span></span>
+              <span>
+                <span className="text-forest/40">{formatDate(item.cookedAt)}:</span> <span className="italic">{item.note}</span>
+              </span>
             </li>
           ))}
         </ul>
@@ -689,7 +708,9 @@ function OriginalPhoto({ recipe }) {
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)} className="group mt-6 rounded-2xl border border-forest/10 bg-white/55 p-4 sm:p-5">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 text-sm font-semibold text-forest marker:hidden">
-        <span className="flex items-center gap-2"><Icon name="camera" className="size-4 text-forest/50" /> See the original photo</span>
+        <span className="flex items-center gap-2">
+          <Icon name="camera" className="size-4 text-forest/50" /> See the original photo
+        </span>
         <Icon name="chevron" className="size-4 transition group-open:rotate-180" />
       </summary>
       {open && (
@@ -927,7 +948,12 @@ function AppVersion() {
   if (check.status === 'checking') result = 'Checking…';
   else if (check.status === 'current') result = 'You have the latest version.';
   else if (check.status === 'updating') result = slow ? <>The update is ready. {reload}</> : 'Updating… GBoy will reload in a moment.';
-  else if (check.status === 'newer') result = <>A newer version ({formatBuild(check.latest)}) is out but hasn’t reached this device yet. Try {reload} in a few minutes.</>;
+  else if (check.status === 'newer')
+    result = (
+      <>
+        A newer version ({formatBuild(check.latest)}) is out but hasn’t reached this device yet. Try {reload} in a few minutes.
+      </>
+    );
   else if (check.status === 'offline') result = 'You’re offline, so GBoy can’t check for updates.';
   else if (check.status === 'dev') result = 'Updates aren’t checked in development (npm run dev).';
 
@@ -940,7 +966,11 @@ function AppVersion() {
           Check for updates
         </button>
       </p>
-      {result && <p className="text-forest/55" role="status">{result}</p>}
+      {result && (
+        <p className="text-forest/55" role="status">
+          {result}
+        </p>
+      )}
     </div>
   );
 }
@@ -1152,8 +1182,7 @@ export default function App() {
   } else if (route.page === 'categories') content = <CategoriesPage categories={allCategories} onChanged={loadCollection} />;
   else if (route.page === 'category-edit') {
     content = categoriesMap[route.id] ? <CategoryEditPage key={route.id} category={categoriesMap[route.id]} onChanged={loadCollection} /> : <NotFound />;
-  }
-  else if (route.page === 'search') content = <SearchPage key={route.query} initialQuery={route.query} categoriesMap={categoriesMap} recipesById={recipesById} />;
+  } else if (route.page === 'search') content = <SearchPage key={route.query} initialQuery={route.query} categoriesMap={categoriesMap} recipesById={recipesById} />;
   else if (route.page === 'home') content = <HomePage recipes={recipes} allCategories={allCategories} />;
   else if (route.page === 'category') content = <CategoryPage key={`${route.id}/${route.sort || ''}`} categoryId={route.id} initialSort={route.sort} recipes={recipes} categoriesMap={categoriesMap} canEdit={canEdit} canEditCategories={canEditCategories} />;
   else if (['new', 'edit', 'import'].includes(route.page) && !online) content = <StatusMessage title="Editing needs a connection." message="Recipes you’ve downloaded are still here to read." />;

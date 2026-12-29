@@ -1,4 +1,4 @@
-# GBoy: the Giant Book of Yum
+# Lisa's Giant Book of Yum
 
 GBoy, the Giant Book of Yum, is a recipe collection compiled by Lisa Jensen from many sources and shared with her children, with love.
 
