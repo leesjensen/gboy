@@ -27,9 +27,9 @@ export function cartLines(recipe, scale) {
   return lines
 }
 
-const pillButton = 'inline-flex items-center gap-2 rounded-full px-5 py-3 text-sm font-semibold ring-1 transition'
+const pillButton = 'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold ring-1 transition'
 
-// Next to "Start cooking". Signed out, it leads to sign-in and back.
+// In the Ingredients header. Signed out, it leads to sign-in and back.
 export function AddToCartButton({ recipe, userId }) {
   const cart = useShoppingCart()
   const [open, setOpen] = useState(false)
@@ -39,7 +39,7 @@ export function AddToCartButton({ recipe, userId }) {
   if (!userId) {
     return (
       <a href="#/account" onClick={() => rememberSignInReturn()} title="Sign in to keep a shopping cart" className={`${pillButton} bg-white text-forest ring-forest/12 hover:ring-forest/30`}>
-        <Icon name="cart" className="size-5" /> Add to cart
+        <Icon name="cart" className="size-4" /> Add to cart
       </a>
     )
   }
@@ -47,7 +47,7 @@ export function AddToCartButton({ recipe, userId }) {
   return (
     <>
       <button type="button" onClick={() => setOpen(true)} className={`${pillButton} ${inCart.length ? 'bg-gold-pale text-forest ring-gold/50 hover:ring-gold' : 'bg-white text-forest ring-forest/12 hover:ring-forest/30'}`}>
-        <Icon name="cart" className="size-5" />
+        <Icon name="cart" className="size-4" />
         {inCart.length ? 'In your cart' : 'Add to cart'}
       </button>
       {open && <AddToCartDialog recipe={recipe} inCart={inCart} onClose={() => setOpen(false)} />}

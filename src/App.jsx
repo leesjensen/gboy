@@ -804,16 +804,17 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
             <a href={`#/recipe/${recipe.id}/cook`} className="inline-flex items-center gap-2.5 rounded-full bg-forest px-6 py-3.5 text-base font-semibold text-white shadow-lg shadow-forest/15 transition hover:bg-forest-light">
               <Icon name="pot" className="size-5" /> Start cooking
             </a>
-            <AddToCartButton recipe={recipe} userId={userId} />
             <MyCooking recipeId={recipe.id} userId={userId} />
           </div>
 
           {hasStructuredParts ? (
             <div className="mt-8 grid gap-5 md:grid-cols-[minmax(0,.82fr)_minmax(0,1.18fr)]">
               <section className="rounded-[1.65rem] bg-sage-pale/65 p-5 sm:p-6">
-                <div className="mb-5 flex items-center justify-between">
-                  <h2 className="font-serif text-2xl font-semibold text-forest">Ingredients</h2>
-                  <span className="rounded-full bg-white/80 px-3 py-1 text-xs font-semibold text-forest/50">{ingredientCount} items</span>
+                <div className="mb-5 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                  <h2 className="flex items-baseline gap-2 font-serif text-2xl font-semibold text-forest">
+                    Ingredients <span className="font-sans text-xs font-semibold text-forest/45">{ingredientCount} items</span>
+                  </h2>
+                  <AddToCartButton recipe={recipe} userId={userId} />
                 </div>
                 <ul className="space-y-3.5">
                   {ingredientColumn.map((block, index) =>
