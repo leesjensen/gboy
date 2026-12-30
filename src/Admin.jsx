@@ -220,7 +220,16 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
   const set = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }))
   const updateBlock = (key, changes) => setBlocks((current) => current.map((block) => (block.key === key ? { ...block, ...changes } : block)))
   const removeBlock = (key) => setBlocks((current) => current.filter((block) => block.key !== key))
-  const addBlock = (type) => setBlocks((current) => [...current, withKey({ type, text: '' })])
+  // The line to focus once it renders (a newly inserted one).
+  const [focusKey, setFocusKey] = useState(null)
+  const insertBlock = (index, type) => {
+    const block = withKey({ type, text: '' })
+    setBlocks((current) => [...current.slice(0, index), block, ...current.slice(index)])
+    setFocusKey(block.key)
+  }
+  const addBlock = (type) => insertBlock(blocks.length, type)
+  // A new line takes the type of its neighbor; after a label, an ingredient.
+  const typeAfter = (block) => (!block ? 'ingredient' : block.type === 'label' ? 'ingredient' : block.type === 'meta' ? 'meta' : block.type)
   const moveBlock = (index, offset) => setBlocks((current) => {
     const next = [...current]
     const [block] = next.splice(index, 1)
@@ -326,14 +335,38 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
 
         <section className="rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-7">
           <h2 className="font-serif text-2xl font-semibold text-forest">Recipe text</h2>
-          <p className="mt-1 text-sm leading-6 text-forest/55">Each line is an ingredient, a step, a note, a label such as “For the sauce:”, or a time or yield. Empty lines are dropped when you save.</p>
+          <p className="mt-1 text-sm leading-6 text-forest/55">Each line is an ingredient, a step, a note, a label such as “For the sauce:”, or a time or yield. Press Enter for a new line below, or + between lines to insert one there. Empty lines are dropped when you save.</p>
           <ol className="mt-5 space-y-2.5">
             {blocks.map((block, index) => (
-              <li key={block.key} className="flex flex-col gap-2 rounded-2xl bg-cream/70 p-2.5 sm:flex-row sm:items-start">
+              <li key={block.key} className="group/line relative flex flex-col gap-2 rounded-2xl bg-cream/70 p-2.5 sm:flex-row sm:items-start">
+                <button
+                  type="button"
+                  aria-label={`Insert a line before line ${index + 1}`}
+                  title="Insert a line here"
+                  onClick={() => insertBlock(index, index ? typeAfter(blocks[index - 1]) : block.type === 'label' ? 'label' : block.type)}
+                  className="absolute -top-[0.95rem] left-1/2 z-10 grid size-6 -translate-x-1/2 place-items-center rounded-full bg-white text-forest/60 opacity-0 shadow-sm ring-1 ring-forest/15 transition hover:bg-forest hover:text-white focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:none)]:opacity-100"
+                >
+                  <Icon name="plus" className="size-3.5" />
+                </button>
                 <select aria-label={`Line ${index + 1} type`} value={block.type} onChange={(event) => updateBlock(block.key, { type: event.target.value })} className={`${inputClass} sm:w-36 sm:shrink-0`}>
                   {blockTypes.map((type) => <option key={type.id} value={type.id}>{type.label}</option>)}
                 </select>
-                <textarea aria-label={`Line ${index + 1} text`} rows={block.type === 'step' || block.type === 'note' ? 2 : 1} value={block.text} onChange={(event) => updateBlock(block.key, { text: event.target.value })} className={`${inputClass} min-h-[2.75rem] resize-y`} />
+                <textarea aria-label={`Line ${index + 1} text`} rows={block.type === 'step' || block.type === 'note' ? 2 : 1} value={block.text}
+                  ref={(element) => {
+                    if (element && block.key === focusKey) {
+                      element.focus()
+                      setFocusKey(null)
+                    }
+                  }}
+                  onChange={(event) => updateBlock(block.key, { text: event.target.value })}
+                  onKeyDown={(event) => {
+                    // Enter starts a new line below; Shift+Enter breaks the text.
+                    if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
+                    event.preventDefault()
+                    insertBlock(index + 1, typeAfter(block))
+                  }}
+                  className={`${inputClass} min-h-[2.75rem] resize-y`}
+                />
                 <div className="flex shrink-0 gap-1 self-end sm:self-start">
                   <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => moveBlock(index, -1)} className="grid size-10 place-items-center rounded-xl text-forest/55 transition hover:bg-white hover:text-forest disabled:opacity-30"><Icon name="up" className="size-4" /></button>
                   <button type="button" aria-label="Move down" disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)} className="grid size-10 place-items-center rounded-xl text-forest/55 transition hover:bg-white hover:text-forest disabled:opacity-30"><Icon name="down" className="size-4" /></button>
