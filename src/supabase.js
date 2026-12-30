@@ -357,47 +357,106 @@ export async function deleteMyAccount() {
   await supabase.auth.signOut({ scope: 'local' })
 }
 
-// The signed-in user's own rating of a recipe (1-5), or null.
-export async function fetchMyRating(recipeId, userId) {
-  const row = check(await supabase.from('ratings').select('stars').eq('recipe_id', recipeId).eq('user_id', userId).maybeSingle())
-  return row?.stars ?? null
+// Thoughts (install/supabase/migrations/*_recipe_thoughts.sql and
+// *_recipe_notes.sql): a signed-in user's stars (1-5 or null) and tags for a
+// recipe, one ratings row (saving neither removes it), plus any number of
+// dated notes in recipe_notes. All private to the user.
+export const thoughtTags = [
+  { id: 'want-to-make', label: 'Want to make' },
+  { id: 'favorite', label: 'Favorite' },
+  { id: 'good-for-guests', label: 'Good for guests' },
+  { id: 'needs-changes', label: 'Needs changes' },
+  { id: 'never-again', label: 'Never again' },
+]
+
+export const noThoughts = { stars: null, tags: [] }
+
+const thoughtColumns = 'recipeId:recipe_id, stars, tags, updatedAt:updated_at'
+const noteColumns = 'id, recipeId:recipe_id, note, createdAt:created_at, updatedAt:updated_at'
+
+// One recipe's { stars, tags, notes } (notes newest first).
+export async function fetchMyThoughts(recipeId, userId) {
+  const [row, notes] = await Promise.all([
+    supabase.from('ratings').select(thoughtColumns).eq('recipe_id', recipeId).eq('user_id', userId).maybeSingle().then(check),
+    supabase.from('recipe_notes').select(noteColumns).eq('recipe_id', recipeId).eq('user_id', userId).order('created_at', { ascending: false }).then(check),
+  ])
+  return { stars: row?.stars ?? null, tags: row?.tags || [], notes }
 }
 
-// Sets (1-5) or removes (null) the user's rating, then returns the recipe's
-// new totals.
-export async function rateRecipe(recipeId, stars) {
-  const { error } = await supabase.rpc('rate_recipe', { p_recipe_id: recipeId, p_stars: stars })
-  if (error) throw friendlyError(error)
+// Every recipe the user has rated, tagged or noted:
+// [{ recipeId, stars, tags, notes, updatedAt }], latest activity first.
+export async function fetchAllMyThoughts(userId) {
+  const [rows, notes] = await Promise.all([
+    supabase.from('ratings').select(thoughtColumns).eq('user_id', userId).then(check),
+    supabase.from('recipe_notes').select(noteColumns).eq('user_id', userId).order('created_at', { ascending: false }).then(check),
+  ])
+  const byRecipe = new Map(rows.map((row) => [row.recipeId, { ...row, tags: row.tags || [], notes: [] }]))
+  for (const note of notes) {
+    if (!byRecipe.has(note.recipeId)) byRecipe.set(note.recipeId, { recipeId: note.recipeId, stars: null, tags: [], notes: [], updatedAt: note.updatedAt })
+    const item = byRecipe.get(note.recipeId)
+    item.notes.push(note)
+    if (note.updatedAt > item.updatedAt) item.updatedAt = note.updatedAt
+  }
+  return [...byRecipe.values()].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+}
+
+async function refreshRatingTotals(recipeId) {
   const row = check(await supabase.from('recipe_rating_stats').select('rating_count, rating_average').eq('recipe_id', recipeId).maybeSingle())
   const totals = row ? ratingTotals(row) : unrated
   await setOfflineTotals(recipeId, totals).catch(() => {})
   return totals
 }
 
-// Records that the cook finished the recipe in cooking mode, with an optional
-// note: under their account when signed in, as anonymous otherwise. Returns
-// the recipe's new { cookedCount, cookCount }.
+// Saves { stars, tags }; returns the recipe's new rating totals.
+export async function saveMyThoughts(recipeId, { stars, tags }) {
+  const { error } = await supabase.rpc('save_recipe_thoughts', { p_recipe_id: recipeId, p_stars: stars ?? null, p_tags: tags || [] })
+  if (error) throw friendlyError(error)
+  return refreshRatingTotals(recipeId)
+}
+
+export async function addRecipeNote(recipeId, note) {
+  const { data, error } = await supabase.from('recipe_notes').insert({ recipe_id: recipeId, note: note.trim() }).select(noteColumns).single()
+  if (error) throw friendlyError(error)
+  return data
+}
+
+export async function updateRecipeNote(id, note) {
+  const { data, error } = await supabase.from('recipe_notes').update({ note: note.trim() }).eq('id', id).select(noteColumns).single()
+  if (error) throw friendlyError(error)
+  return data
+}
+
+export async function deleteRecipeNote(id) {
+  const { error } = await supabase.from('recipe_notes').delete().eq('id', id)
+  if (error) throw friendlyError(error)
+}
+
+// Removes the user's stars, tags and notes for a recipe.
+export async function deleteMyThoughts(recipeId, userId) {
+  check(await supabase.from('recipe_notes').delete().eq('recipe_id', recipeId).eq('user_id', userId))
+  check(await supabase.from('ratings').delete().eq('recipe_id', recipeId).eq('user_id', userId))
+  return refreshRatingTotals(recipeId)
+}
+
+// Records that the cook finished the recipe in cooking mode: under their
+// account when signed in, as anonymous otherwise. A signed-in cook's note is
+// added to their notes on the recipe. Returns the new { cookedCount, cookCount }.
 export async function recordCooking(recipeId, note) {
-  const { data, error } = await supabase.rpc('record_cooking', { p_recipe_id: recipeId, p_note: note || null })
+  const { data, error } = await supabase.rpc('record_cooking', { p_recipe_id: recipeId, p_note: note?.trim() || null })
   if (error) throw friendlyError(error)
   const totals = data?.[0] ? cookingTotals(data[0]) : uncooked
   await setOfflineTotals(recipeId, totals).catch(() => {})
   return totals
 }
 
-// The signed-in cook's own history for a recipe: { count, lastCooked, notes }
-// with the latest few notes ({ cookedAt, note }), newest first.
+// The signed-in cook's own history for a recipe: { count, lastCooked }.
 export async function fetchMyCooking(recipeId, userId) {
   const { data, error, count } = await supabase.from('cooking_history')
-    .select('cooked_at, note', { count: 'exact' })
+    .select('cooked_at', { count: 'exact' })
     .eq('recipe_id', recipeId).eq('user_id', userId)
-    .order('cooked_at', { ascending: false }).limit(20)
+    .order('cooked_at', { ascending: false }).limit(1)
   if (error) throw error
-  return {
-    count: count ?? data.length,
-    lastCooked: data[0]?.cooked_at || null,
-    notes: data.filter((row) => row.note).slice(0, 3).map((row) => ({ cookedAt: row.cooked_at, note: row.note })),
-  }
+  return { count: count ?? data.length, lastCooked: data[0]?.cooked_at || null }
 }
 
 // Shopping cart (install/supabase/migrations/*_shopping_cart.sql): the

@@ -15,6 +15,8 @@ const blockTypes = [
 export const inputClass = 'w-full rounded-xl border border-forest/12 bg-white px-3.5 py-2.5 text-sm text-forest outline-none transition placeholder:text-forest/35 focus:border-forest/40 focus:ring-2 focus:ring-sage-pale'
 export const labelClass = 'mb-1.5 block text-[0.68rem] font-bold uppercase tracking-[0.16em] text-forest/55'
 export const primaryButton = 'inline-flex items-center justify-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-light disabled:cursor-not-allowed disabled:opacity-50'
+// Account page actions: one style, lifted slightly off the card.
+const cardButton = 'inline-flex items-center justify-center gap-2 rounded-full bg-sage-pale/60 px-4 py-2.5 text-sm font-semibold text-forest shadow-sm ring-1 ring-forest/10 transition hover:-translate-y-px hover:bg-sage-pale hover:shadow hover:ring-forest/20 disabled:opacity-50'
 export const quietButton = 'inline-flex items-center justify-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold text-forest/70 ring-1 ring-forest/12 transition hover:bg-white hover:text-forest'
 
 export function slugify(text) {
@@ -40,7 +42,7 @@ function ErrorNote({ message }) {
   return <p role="alert" className="rounded-2xl bg-coral-pale px-4 py-3 text-sm text-forest">{message}</p>
 }
 
-export function SignInPage({ session, canEdit, canEditCategories = false, onSignOut }) {
+export function SignInPage({ session, canEdit, onSignOut }) {
   const [email, setEmail] = useState('')
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
@@ -62,34 +64,42 @@ export function SignInPage({ session, canEdit, canEditCategories = false, onSign
   if (session) {
     return (
       <AdminShell crumb={<span className="text-forest">Account</span>} eyebrow="Your account" title="You're signed in">
-        <div className="space-y-5 rounded-[1.65rem] bg-white p-6 shadow-sm ring-1 ring-forest/8 sm:p-8">
-          <p className="text-sm leading-6 text-forest/70">
-            Signed in as <strong className="font-semibold text-forest">{session.user.email}</strong>.{' '}
-            {canEdit ? 'You can rate recipes and add, edit, and delete them.' : 'You can rate any recipe from its page.'}
-          </p>
-          <div className="flex flex-wrap gap-3">
-            {canEdit && <a href="#/new" className={primaryButton}><Icon name="plus" className="size-4" /> Add a recipe</a>}
-            {canEdit && <a href="#/import" className={quietButton}><Icon name="camera" className="size-4" /> Add from a photo</a>}
-            {canEditCategories && <a href="#/categories" className={quietButton}><Icon name="book" className="size-4" /> Categories</a>}
-            <button type="button" onClick={onSignOut} className={quietButton}>Sign out</button>
-          </div>
+        <div className="mb-5 rounded-[1.65rem] bg-white p-6 shadow-sm ring-1 ring-forest/8 sm:p-8">
+          <h2 className="font-serif text-xl font-semibold text-forest">Signed in</h2>
+          <p className="mt-2 text-sm leading-6 text-forest/65">You’re signed in as <strong className="font-semibold text-forest">{session.user.email}</strong>.</p>
+          <button type="button" onClick={onSignOut} className={`${cardButton} mt-4`}>Sign out</button>
         </div>
+        <div className="rounded-[1.65rem] bg-white p-6 shadow-sm ring-1 ring-forest/8 sm:p-8">
+          <h2 className="font-serif text-xl font-semibold text-forest">Your thoughts</h2>
+          <p className="mt-2 text-sm leading-6 text-forest/65">Your ratings, tags and notes on recipes, all in one place. Add them from the Thoughts section of any recipe page.</p>
+          <a href="#/thoughts" className={`${cardButton} mt-4`}><Icon name="bulb" className="size-4" /> See your thoughts</a>
+        </div>
+        {canEdit && (
+          <div className="mt-5 rounded-[1.65rem] bg-white p-6 shadow-sm ring-1 ring-forest/8 sm:p-8">
+            <h2 className="font-serif text-xl font-semibold text-forest">Add recipes</h2>
+            <p className="mt-2 text-sm leading-6 text-forest/65">As an admin you can add recipes, and edit or delete any recipe from its page.</p>
+            <div className="mt-4 flex flex-wrap gap-3">
+              <a href="#/new" className={cardButton}><Icon name="plus" className="size-4" /> Add a recipe</a>
+              <a href="#/import" className={cardButton}><Icon name="camera" className="size-4" /> Add from a photo</a>
+            </div>
+          </div>
+        )}
         <div className="mt-5 rounded-[1.65rem] bg-white p-6 shadow-sm ring-1 ring-forest/8 sm:p-8">
           <h2 className="font-serif text-xl font-semibold text-forest">Delete your account</h2>
           <p className="mt-2 text-sm leading-6 text-forest/65">
-            This removes your account, your email address, and all of your ratings{canEdit ? ', along with your admin access' : ''}. It can’t be undone.
+            This removes your account, your email address, and all of your ratings, tags and notes{canEdit ? ', along with your admin access' : ''}. It can’t be undone.
           </p>
           <ErrorNote message={error} />
           <div className="mt-4 flex flex-wrap items-center gap-3">
             {!confirmDelete ? (
-              <button type="button" onClick={() => setConfirmDelete(true)} className={quietButton}>Delete my account…</button>
+              <button type="button" onClick={() => setConfirmDelete(true)} className={cardButton}>Delete my account…</button>
             ) : (
               <>
-                <span className="text-sm text-forest/70">Delete your account and ratings for good?</span>
-                <button type="button" onClick={removeAccount} disabled={status === 'deleting'} className={`${quietButton} text-coral`}>
+                <span className="text-sm text-forest/70">Delete your account, ratings, tags and notes for good?</span>
+                <button type="button" onClick={removeAccount} disabled={status === 'deleting'} className={`${cardButton} text-coral`}>
                   {status === 'deleting' ? 'Deleting…' : 'Delete account'}
                 </button>
-                <button type="button" onClick={() => setConfirmDelete(false)} disabled={status === 'deleting'} className={quietButton}>Keep it</button>
+                <button type="button" onClick={() => setConfirmDelete(false)} disabled={status === 'deleting'} className={cardButton}>Keep it</button>
               </>
             )}
           </div>

@@ -8,8 +8,9 @@ import {
 import { isHighQuality, useSpeech, voiceDownloadTip, voiceLabel, voiceScore } from './speech.js'
 import { useVoiceCommands } from './voiceCommands.js'
 import { noteLocalCooked } from './cooked.js'
-import { fetchMyRating, rateRecipe, recordCooking } from './supabase.js'
-import { Icon, StarInput } from './ui.jsx'
+import { noThoughts, recordCooking, saveMyThoughts } from './supabase.js'
+import { ThoughtsFields, sameThoughts, useMyThoughts } from './Thoughts.jsx'
+import { Icon } from './ui.jsx'
 
 // Progress for one recipe, kept on this device: checked ingredients and
 // steps, the current step, the serving scale, and the steps view.
@@ -156,16 +157,23 @@ export function ConfirmButton({ onConfirm, children, confirmLabel, className, id
   )
 }
 
-// What "Done" asks: finished (saved to the cooking history, with an optional
-// note and rating), come back later (keep the checkmarks), or cancel (clear
+// What "Done" asks: finished (saved to the cooking history, with the same
+// Thoughts form as the recipe page), come back later (keep the checkmarks), or cancel (clear
 // them, nothing saved). stage: 'choose' | 'finish'.
 function DoneDialog({ recipe, stage, setStage, userId, onClose, onCancelCooking, onLater, onFinished, onRated }) {
-  const [note, setNote] = useState('')
-  const [stars, setStars] = useState(undefined) // undefined = loading/unknown
-  const [savedStars, setSavedStars] = useState(null)
+  const loaded = useMyThoughts(recipe.id, userId)
+  const [draft, setDraft] = useState(null)
+  const [notes, setNotes] = useState([])
+  const [newNote, setNewNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef(null)
+
+  // Having made it, it's no longer one you "want to make".
+  if (loaded.value && !draft) {
+    setDraft({ stars: loaded.value.stars, tags: loaded.value.tags.filter((tag) => tag !== 'want-to-make') })
+    setNotes(loaded.value.notes)
+  }
 
   useEffect(() => {
     const onKey = (event) => event.key === 'Escape' && !saving && onClose()
@@ -175,34 +183,14 @@ function DoneDialog({ recipe, stage, setStage, userId, onClose, onCancelCooking,
   useEffect(() => {
     dialog.current?.querySelector('[data-autofocus]')?.focus()
   }, [stage])
-  useEffect(() => {
-    if (!userId) return undefined
-    let cancelled = false
-    fetchMyRating(recipe.id, userId)
-      .then((value) => {
-        if (cancelled) return
-        setStars(value)
-        setSavedStars(value)
-      })
-      .catch(() => !cancelled && setStars(null))
-    return () => {
-      cancelled = true
-    }
-  }, [recipe.id, userId])
 
   async function finish() {
     setSaving(true)
     setError('')
     try {
-      const totals = await recordCooking(recipe.id, note.trim())
+      if (userId && draft && !sameThoughts(draft, loaded.value)) onRated(recipe.id, await saveMyThoughts(recipe.id, draft))
+      const totals = await recordCooking(recipe.id, userId ? newNote : '')
       noteLocalCooked(recipe.id)
-      if (userId && stars && stars !== savedStars) {
-        try {
-          onRated(recipe.id, await rateRecipe(recipe.id, stars))
-        } catch {
-          // The cooking is saved; the rating can be set on the recipe page.
-        }
-      }
       onFinished(totals)
     } catch (err) {
       setSaving(false)
@@ -232,7 +220,7 @@ function DoneDialog({ recipe, stage, setStage, userId, onClose, onCancelCooking,
                 <span className="grid size-9 shrink-0 place-items-center rounded-full bg-gold text-forest"><Icon name="check" className="size-5" /></span>
                 <span>
                   <span className="block font-semibold">I finished it</span>
-                  <span className="block text-sm text-white/70">Add it to your cooking history, with a note and rating if you like.</span>
+                  <span className="block text-sm text-white/70">Add it to your cooking history, with your thoughts if you like.</span>
                 </span>
               </button>
               <button type="button" onClick={onLater} className={`${option} bg-white text-forest ring-forest/10 hover:ring-forest/30`}>
@@ -258,25 +246,26 @@ function DoneDialog({ recipe, stage, setStage, userId, onClose, onCancelCooking,
             <p className="mt-1 text-sm text-forest/60">How did the {recipe.title} turn out?</p>
             {userId ? (
               <div className="mt-5">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-forest/50">Your rating</p>
-                <div className="mt-1">
-                  <StarInput value={stars ?? null} onChange={setStars} disabled={stars === undefined || saving} />
-                </div>
+                <h3 className="mb-3 font-serif text-lg font-semibold text-forest">Thoughts</h3>
+                {loaded.failed && !draft
+                  ? <p className="text-sm text-forest/60">Your thoughts couldn’t load, so they won’t be changed. You can still finish.</p>
+                  : (
+                    <ThoughtsFields
+                      value={draft || noThoughts}
+                      onChange={setDraft}
+                      disabled={!draft || saving}
+                      notes={notes}
+                      onNotesChange={setNotes}
+                      newNote={newNote}
+                      onNewNote={setNewNote}
+                      addAction={newNote.trim() ? <p className="text-xs text-forest/50">Added with today’s date when you finish.</p> : null}
+                      autoFocusNote
+                    />
+                  )}
               </div>
             ) : (
-              <p className="mt-4 rounded-xl bg-white px-3.5 py-2.5 text-sm text-forest/60 ring-1 ring-forest/8">You’re not signed in, so this is saved anonymously and remembered on this device. Sign in next time to rate recipes and keep your notes.</p>
+              <p className="mt-4 rounded-xl bg-white px-3.5 py-2.5 text-sm text-forest/60 ring-1 ring-forest/8">You’re not signed in, so this is saved anonymously and remembered on this device. Sign in next time to rate it, tag it, and keep notes.</p>
             )}
-            <label className="mt-5 block">
-              <span className="text-xs font-bold uppercase tracking-[0.14em] text-forest/50">Notes <span className="font-semibold normal-case tracking-normal text-forest/40">(optional)</span></span>
-              <textarea
-                data-autofocus
-                value={note}
-                onChange={(event) => setNote(event.target.value.slice(0, 2000))}
-                rows={4}
-                placeholder="Doubled the garlic, baked 5 minutes longer…"
-                className="mt-1.5 w-full resize-y rounded-xl border border-forest/12 bg-white px-3.5 py-2.5 text-base text-forest outline-none placeholder:text-forest/35 focus:border-forest/40"
-              />
-            </label>
             {error && <p className="mt-3 rounded-xl bg-coral-pale px-3.5 py-2.5 text-sm text-forest" role="alert">{error}</p>}
             <div className="mt-5 flex items-center justify-between gap-3">
               <button type="button" onClick={() => setStage('choose')} disabled={saving} className="rounded-full px-4 py-2.5 text-sm font-semibold text-forest/65 transition hover:text-forest disabled:opacity-40">Back</button>

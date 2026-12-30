@@ -10,8 +10,9 @@ import { ImportPage } from './Import.jsx';
 import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } from './Offline.jsx';
 import { useOfflineMeta, useOnlineStatus } from './offline.js';
 import { SearchPage, searchHref } from './Search.jsx';
-import { canEditRecipes, canManageCategories, fetchCategories, fetchMyRating, fetchRecipe, fetchRecipeSummaries, isConfigured, rateRecipe, recipeImageUrl, rememberSignInReturn, supabase, takeSignInReturn } from './supabase.js';
-import { Breadcrumbs, CookedBadge, Icon, RatingBadge, StarInput, Stars, formatRating } from './ui.jsx';
+import { canEditRecipes, canManageCategories, fetchCategories, fetchRecipe, fetchRecipeSummaries, isConfigured, recipeImageUrl, rememberSignInReturn, supabase, takeSignInReturn } from './supabase.js';
+import { Breadcrumbs, CookedBadge, Icon, RatingBadge, Stars, formatRating } from './ui.jsx';
+import { RecipeThoughts, ThoughtsPage } from './Thoughts.jsx';
 import { formatAgo, formatDate, useMyCooking } from './cooked.js';
 import { build, checkForUpdate, formatBuild } from './appUpdate.js';
 
@@ -39,6 +40,7 @@ function parseRoute() {
   if (segments[0] === 'account' || segments[0] === 'admin') return { page: 'account' };
   if (segments[0] === 'offline') return { page: 'offline' };
   if (segments[0] === 'cart') return { page: 'cart' };
+  if (segments[0] === 'thoughts') return { page: 'thoughts' };
   if (segments[0] === 'categories') return { page: 'categories', editing: segments[1] === 'edit' };
   if (segments[0] === 'search') {
     try {
@@ -90,6 +92,11 @@ function Header({ canEdit, signedIn, page }) {
             <Icon name="search" className="size-5" />
           </a>
           <OfflineHeaderLink />
+          {signedIn && (
+            <a href="#/thoughts" aria-label="Your thoughts" title="Your thoughts" className={`grid size-9 place-items-center rounded-full transition hover:bg-white hover:text-forest ${page === 'thoughts' ? 'bg-white text-forest' : 'text-forest/70'}`}>
+              <Icon name="bulb" className="size-5" />
+            </a>
+          )}
           <CartHeaderLink />
           <a href="#/category/all" className="text-sm font-medium text-forest/70 transition hover:text-forest">
             Browse recipes
@@ -510,84 +517,31 @@ function ratingSummary(average, count) {
   return count ? `${formatRating(average)} out of 5 · ${count} ${count === 1 ? 'rating' : 'ratings'}` : 'No ratings yet';
 }
 
-// Average, count, and the signed-in person's own stars for one recipe.
-function RatingPanel({ recipe, rating, userId, onRated }) {
-  const online = useOnlineStatus();
-  const [mine, setMine] = useState({ id: null, stars: undefined });
-  const [status, setStatus] = useState('idle');
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    if (!userId || !online) return undefined;
-    let cancelled = false;
-    fetchMyRating(recipe.id, userId)
-      .then((stars) => !cancelled && setMine({ id: recipe.id, stars }))
-      .catch(() => !cancelled && setMine({ id: recipe.id, stars: null }));
-    return () => {
-      cancelled = true;
-    };
-  }, [recipe.id, userId, online]);
-
-  const myStars = mine.id === recipe.id ? mine.stars : undefined;
-
-  async function rate(stars) {
-    const previous = myStars;
-    setMine({ id: recipe.id, stars });
-    setStatus('saving');
-    setError('');
-    try {
-      onRated(recipe.id, await rateRecipe(recipe.id, stars));
-      setStatus('saved');
-    } catch (err) {
-      setMine({ id: recipe.id, stars: previous });
-      setStatus('idle');
-      setError(online ? err.message || 'Your rating could not be saved. Try again in a moment.' : 'You’re offline. Rating needs a connection.');
-    }
-  }
-
-  let action;
-  if (!userId) {
-    action = (
+// Thoughts: the recipe's average and count, and the signed-in person's own
+// stars, tags and note (src/Thoughts.jsx).
+function ThoughtsPanel({ recipe, rating, userId, onRated }) {
+  const signIn = (
+    <div className="flex flex-wrap items-center gap-3">
       <a href="#/account" onClick={() => rememberSignInReturn()} className="inline-flex items-center gap-2 rounded-full bg-forest px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-forest-light">
-        Sign in to rate <Icon name="arrow" className="size-4" />
+        Sign in to add yours <Icon name="arrow" className="size-4" />
       </a>
-    );
-  } else if (!online) {
-    action = <p className="text-sm text-forest/60">You’re offline. Rating needs a connection.</p>;
-  } else {
-    action = (
-      <div>
-        <StarInput value={myStars ?? null} onChange={(stars) => stars !== myStars && rate(stars)} disabled={myStars === undefined || status === 'saving'} />
-        <p className="mt-1 min-h-5 text-xs text-forest/55" role="status" aria-live="polite">
-          {myStars === undefined && 'Loading your rating…'}
-          {myStars === null && status !== 'saving' && 'Tap a star to rate it.'}
-          {myStars != null && status === 'saving' && 'Saving…'}
-          {myStars != null && status !== 'saving' && (
-            <>
-              {status === 'saved' ? 'Thanks! ' : ''}You gave it {myStars} {myStars === 1 ? 'star' : 'stars'}.{' '}
-              <button type="button" onClick={() => rate(null)} className="font-semibold text-coral underline-offset-2 hover:underline">
-                Remove my rating
-              </button>
-            </>
-          )}
-        </p>
-      </div>
-    );
-  }
-
+      <span className="text-sm text-forest/60">Rate it, tag it, and keep notes about it.</span>
+    </div>
+  );
   return (
-    <section id="rate-recipe" className="mt-6 flex scroll-mt-24 flex-col gap-5 rounded-[1.65rem] bg-gold-pale/55 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
-      <div>
-        <h2 className="font-serif text-2xl font-semibold text-forest">{myStars != null ? 'Your rating' : 'Made it? Rate it'}</h2>
-        <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-forest/65">
+    <section id="rate-recipe" className="mt-6 scroll-mt-24 rounded-[1.65rem] bg-gold-pale/55 p-5 sm:p-6">
+      <div className="mb-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+        <h2 className="font-serif text-2xl font-semibold text-forest">Thoughts</h2>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-forest/65">
           <Stars value={rating.ratingAverage || 0} className="size-4" />
           {ratingSummary(rating.ratingAverage, rating.ratingCount)}
         </p>
       </div>
-      <div className="sm:text-right">{action}</div>
-      {error && (
-        <p role="alert" className="rounded-2xl bg-coral-pale px-4 py-3 text-sm text-forest sm:basis-full">
-          {error}
+      <RecipeThoughts recipe={recipe} userId={userId} onRated={onRated} signInLink={signIn} />
+      {userId && (
+        <p className="mt-4 border-t border-forest/10 pt-3 text-xs text-forest/55">
+          Private to you; the totals count only stars.{' '}
+          <a href="#/thoughts" className="font-semibold text-forest/70 underline-offset-2 hover:text-forest hover:underline">See all your thoughts</a>
         </p>
       )}
     </section>
@@ -657,45 +611,20 @@ function RecipeNav({ recipe, recipes, categoryName }) {
   );
 }
 
-// Beside "Start cooking": when you last finished this recipe and how often,
-// plus your latest notes about it.
+// Beside "Start cooking": when you last finished this recipe and how often.
 function MyCooking({ recipeId, userId }) {
   const mine = useMyCooking(recipeId, userId);
-  const [open, setOpen] = useState(false);
   if (!mine?.count) {
     return <span className="text-xs leading-5 text-forest/50">Keeps your screen on, with checklists, timers, and one step at a time.</span>;
   }
   return (
-    <div className="min-w-0 text-sm leading-6 text-forest/65">
-      <p>
-        You last cooked this{' '}
-        <strong className="font-semibold text-forest" title={formatDate(mine.lastCooked)}>
-          {formatAgo(mine.lastCooked)}
-        </strong>
-        <span className="text-forest/45"> · {mine.count === 1 ? 'once' : `${mine.count} times`}</span>
-        {mine.notes.length > 0 && (
-          <>
-            <span className="text-forest/45"> · </span>
-            <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open} className="inline-flex items-center gap-1 font-semibold text-forest/65 underline-offset-2 transition hover:text-forest hover:underline">
-              {open ? 'Hide notes' : `Your notes (${mine.notes.length})`}
-              <Icon name="chevron" className={`size-3.5 transition ${open ? 'rotate-180' : ''}`} />
-            </button>
-          </>
-        )}
-      </p>
-      {open && mine.notes.length > 0 && (
-        <ul className="mt-1.5 space-y-1">
-          {mine.notes.map((item) => (
-            <li key={item.cookedAt} className="flex gap-2 text-forest/60">
-              <Icon name="note" className="mt-1 size-4 shrink-0 text-forest/35" />
-              <span>
-                <span className="text-forest/40">{formatDate(item.cookedAt)}:</span> <span className="italic">{item.note}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+    <p className="min-w-0 text-sm leading-6 text-forest/65">
+      You last cooked this{' '}
+      <strong className="font-semibold text-forest" title={formatDate(mine.lastCooked)}>
+        {formatAgo(mine.lastCooked)}
+      </strong>
+      <span className="text-forest/45"> · {mine.count === 1 ? 'once' : `${mine.count} times`}</span>
+    </p>
   );
 }
 
@@ -866,7 +795,7 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
             </section>
           )}
 
-          <RatingPanel recipe={recipe} rating={rating} userId={userId} onRated={onRated} />
+          <ThoughtsPanel recipe={recipe} rating={rating} userId={userId} onRated={onRated} />
 
           {recipe.sourceImage && <OriginalPhoto recipe={recipe} />}
           {recipe.sourceText && (
@@ -1176,8 +1105,12 @@ export default function App() {
     else content = session ? <CartPage /> : <SignInPage session={session} canEdit={canEdit} onSignOut={signOut} />;
   } else if (loadError && !online) content = <OfflineEmpty />;
   else if (loadError) content = <StatusMessage title="The recipe box is taking a moment." message="Refresh the page to load the collection." />;
-  else if (route.page === 'account') content = <SignInPage session={session} canEdit={canEdit} canEditCategories={canEditCategories} onSignOut={signOut} />;
+  else if (route.page === 'account') content = <SignInPage session={session} canEdit={canEdit} onSignOut={signOut} />;
   else if (!recipes) content = <StatusMessage title="Opening the recipe box…" loading />;
+  else if (route.page === 'thoughts') {
+    if (!sessionChecked) content = <StatusMessage title="Opening your thoughts…" loading />;
+    else content = session ? <ThoughtsPage userId={userId} recipesById={recipesById} onRated={handleRated} /> : <SignInPage session={session} canEdit={canEdit} onSignOut={signOut} />;
+  }
   else if (route.page === 'categories' && !route.editing) content = <CategoriesOverview allCategories={allCategories} canEditCategories={canEditCategories} />;
   else if (['categories', 'category-edit'].includes(route.page) && !online) content = <StatusMessage title="Editing needs a connection." message="Recipes you’ve downloaded are still here to read." />;
   else if (['categories', 'category-edit'].includes(route.page) && !canEditCategories) {

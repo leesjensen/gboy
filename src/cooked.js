@@ -11,7 +11,7 @@ const localKey = (recipeId) => `gboy-cooked:${recipeId}`
 export function readLocalCooked(recipeId) {
   try {
     const saved = JSON.parse(localStorage.getItem(localKey(recipeId)) || 'null')
-    return saved?.cookedCount ? { count: saved.cookedCount, lastCooked: saved.lastCooked, notes: [] } : null
+    return saved?.cookedCount ? { count: saved.cookedCount, lastCooked: saved.lastCooked } : null
   } catch {
     return null
   }
@@ -22,12 +22,12 @@ export function noteLocalCooked(recipeId, when = new Date().toISOString()) {
   localStorage.setItem(localKey(recipeId), JSON.stringify({ lastCooked: when, cookedCount: count }))
 }
 
-// { count, lastCooked, notes } or null while loading. count 0 = never cooked.
+// { count, lastCooked } or null while loading. count 0 = never cooked.
 export function useMyCooking(recipeId, userId) {
   const [state, setState] = useState({ key: null, value: null })
   const key = `${recipeId}:${userId || ''}`
   useEffect(() => {
-    const local = readLocalCooked(recipeId) || { count: 0, lastCooked: null, notes: [] }
+    const local = readLocalCooked(recipeId) || { count: 0, lastCooked: null }
     if (!userId) {
       setState({ key, value: local })
       return undefined
