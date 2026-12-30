@@ -15,6 +15,7 @@ export function Icon({ name, className = '' }) {
   if (name === 'plus') return <svg {...shared}><path d="M12 5v14M5 12h14" /></svg>
   if (name === 'edit') return <svg {...shared}><path d="M4.5 19.5h4l10-10a2.8 2.8 0 0 0-4-4l-10 10z" /><path d="m13 7 4 4" /></svg>
   if (name === 'trash') return <svg {...shared}><path d="M5 7h14M10 4h4m-7 3 .8 12h8.4L17 7m-6.5 3.5v5m3-5v5" /></svg>
+  if (name === 'grip') return <svg {...shared} fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.5" /><circle cx="15" cy="6" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle cx="9" cy="18" r="1.5" /><circle cx="15" cy="18" r="1.5" /></svg>
   if (name === 'up') return <svg {...shared}><path d="m7 14 5-5 5 5" /></svg>
   if (name === 'down') return <svg {...shared}><path d="m7 10 5 5 5-5" /></svg>
   if (name === 'close') return <svg {...shared}><path d="m6.5 6.5 11 11m0-11-11 11" /></svg>

@@ -254,6 +254,8 @@ function DoneDialog({ recipe, stage, setStage, userId, onClose, onCancelCooking,
                       value={draft || noThoughts}
                       onChange={setDraft}
                       disabled={!draft || saving}
+                      cookings={loaded.value?.cookings || []}
+                      finishing
                       notes={notes}
                       onNotesChange={setNotes}
                       newNote={newNote}

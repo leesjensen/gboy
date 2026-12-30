@@ -374,30 +374,35 @@ export const noThoughts = { stars: null, tags: [] }
 const thoughtColumns = 'recipeId:recipe_id, stars, tags, updatedAt:updated_at'
 const noteColumns = 'id, recipeId:recipe_id, note, createdAt:created_at, updatedAt:updated_at'
 
-// One recipe's { stars, tags, notes } (notes newest first).
+// One recipe's { stars, tags, notes, cookings } (notes and the times you
+// finished it in cooking mode, newest first).
 export async function fetchMyThoughts(recipeId, userId) {
-  const [row, notes] = await Promise.all([
+  const [row, notes, cooked] = await Promise.all([
     supabase.from('ratings').select(thoughtColumns).eq('recipe_id', recipeId).eq('user_id', userId).maybeSingle().then(check),
     supabase.from('recipe_notes').select(noteColumns).eq('recipe_id', recipeId).eq('user_id', userId).order('created_at', { ascending: false }).then(check),
+    supabase.from('cooking_history').select('cooked_at').eq('recipe_id', recipeId).eq('user_id', userId).order('cooked_at', { ascending: false }).then(check),
   ])
-  return { stars: row?.stars ?? null, tags: row?.tags || [], notes }
+  return { stars: row?.stars ?? null, tags: row?.tags || [], notes, cookings: cooked.map((cooking) => cooking.cooked_at) }
 }
 
-// Every recipe the user has rated, tagged or noted:
-// [{ recipeId, stars, tags, notes, updatedAt }], latest activity first.
+// Every recipe the user has rated, tagged, noted or cooked:
+// [{ recipeId, stars, tags, notes, cookings, updatedAt }], latest activity first.
 export async function fetchAllMyThoughts(userId) {
-  const [rows, notes] = await Promise.all([
+  const [rows, notes, cooked] = await Promise.all([
     supabase.from('ratings').select(thoughtColumns).eq('user_id', userId).then(check),
     supabase.from('recipe_notes').select(noteColumns).eq('user_id', userId).order('created_at', { ascending: false }).then(check),
+    supabase.from('cooking_history').select('recipe_id, cooked_at').eq('user_id', userId).order('cooked_at', { ascending: false }).then(check),
   ])
-  const byRecipe = new Map(rows.map((row) => [row.recipeId, { ...row, tags: row.tags || [], notes: [] }]))
-  for (const note of notes) {
-    if (!byRecipe.has(note.recipeId)) byRecipe.set(note.recipeId, { recipeId: note.recipeId, stars: null, tags: [], notes: [], updatedAt: note.updatedAt })
-    const item = byRecipe.get(note.recipeId)
-    item.notes.push(note)
-    if (note.updatedAt > item.updatedAt) item.updatedAt = note.updatedAt
+  const byRecipe = new Map(rows.map((row) => [row.recipeId, { ...row, tags: row.tags || [], notes: [], cookings: [] }]))
+  const itemFor = (recipeId, at) => {
+    if (!byRecipe.has(recipeId)) byRecipe.set(recipeId, { recipeId, stars: null, tags: [], notes: [], cookings: [], updatedAt: at })
+    const item = byRecipe.get(recipeId)
+    if (new Date(at) > new Date(item.updatedAt)) item.updatedAt = at
+    return item
   }
-  return [...byRecipe.values()].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))
+  for (const note of notes) itemFor(note.recipeId, note.updatedAt).notes.push(note)
+  for (const cooking of cooked) itemFor(cooking.recipe_id, cooking.cooked_at).cookings.push(cooking.cooked_at)
+  return [...byRecipe.values()].sort((a, b) => new Date(b.updatedAt) - new Date(a.updatedAt))
 }
 
 async function refreshRatingTotals(recipeId) {

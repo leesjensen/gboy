@@ -1,4 +1,5 @@
-// "Thoughts": a signed-in person's stars, tags and dated notes about a recipe
+// "Thoughts": a signed-in person's stars, tags and dated notes about a recipe,
+// shown with the days they finished it in cooking mode
 // (src/supabase.js thoughtTags, saveMyThoughts, addRecipeNote). ThoughtsFields
 // is the one form used on the recipe page and when finishing in cooking mode;
 // ThoughtsPage (#/thoughts) lists them all to review, edit or delete.
@@ -122,12 +123,62 @@ export function NoteList({ notes, onNotesChange }) {
   )
 }
 
+// The days you finished a recipe in cooking mode: [{ day, count }], newest first.
+export function cookingDays(cookings) {
+  const days = []
+  for (const at of cookings) {
+    const day = new Date(at).toDateString()
+    if (days.length && days[days.length - 1].day === day) days[days.length - 1].count += 1
+    else days.push({ day, at, count: 1 })
+  }
+  return days
+}
+
+const shortDate = (iso) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
+const times = (count) => (count === 1 ? 'once' : count === 2 ? 'twice' : `${count} times`)
+
+// "Made it 5 times" and the days, from the cooking history. `finishing`
+// counts the cooking being saved now.
+export function MadeIt({ cookings, finishing = false }) {
+  const [all, setAll] = useState(false)
+  const days = cookingDays(cookings)
+  let summary
+  if (finishing) summary = cookings.length ? <>This makes <strong className="font-semibold text-forest">{cookings.length + 1} times</strong>. Before today:</> : <>This is your <strong className="font-semibold text-forest">first time</strong> making it.</>
+  else summary = cookings.length ? <>You’ve made it <strong className="font-semibold text-forest">{times(cookings.length)}</strong>{days.length > 1 ? ', on these days:' : ':'}</> : 'You haven’t finished it in cooking mode yet.'
+  const shown = all ? days : days.slice(0, 6)
+  return (
+    <div>
+      <p className={fieldLabel}>Made it</p>
+      <p className="mt-1 text-sm text-forest/65">{summary}</p>
+      {days.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {shown.map(({ day, at, count }) => (
+            <li key={day} className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-2.5 py-1 text-xs font-semibold text-forest/70 ring-1 ring-forest/8">
+              <Icon name="pot" className="size-3.5 text-coral" />
+              {shortDate(at)}
+              {count > 1 && <span className="font-normal text-forest/45">×{count}</span>}
+            </li>
+          ))}
+          {days.length > 6 && (
+            <li>
+              <button type="button" onClick={() => setAll((value) => !value)} className="rounded-full px-2.5 py-1 text-xs font-semibold text-forest/55 underline-offset-2 hover:text-forest hover:underline">
+                {all ? 'Fewer' : `+${days.length - 6} more`}
+              </button>
+            </li>
+          )}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 // Stars, tags and notes: the same form on the recipe page and when finishing
 // a cooking. `value` is { stars, tags }. Earlier notes edit and delete on
 // their own; the new note is the parent's to save (`addAction` sits beside it).
-export function ThoughtsFields({ value, onChange, disabled = false, notes, onNotesChange, newNote, onNewNote, addAction = null, autoFocusNote = false }) {
+export function ThoughtsFields({ value, onChange, disabled = false, cookings = [], finishing = false, notes, onNotesChange, newNote, onNewNote, addAction = null, autoFocusNote = false }) {
   return (
     <div className="space-y-4">
+      <MadeIt cookings={cookings} finishing={finishing} />
       <div>
         <p className={fieldLabel}>Your rating</p>
         <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -203,6 +254,7 @@ export function RecipeThoughts({ recipe, userId, onRated, signInLink }) {
   const [loadedFor, setLoadedFor] = useState(null)
   const [value, setValue] = useState(noThoughts)
   const [notes, setNotes] = useState([])
+  const [cookings, setCookings] = useState([])
   const [newNote, setNewNote] = useState('')
   const [status, setStatus] = useState('idle')
   const [error, setError] = useState('')
@@ -212,17 +264,12 @@ export function RecipeThoughts({ recipe, userId, onRated, signInLink }) {
     setLoadedFor(recipe.id)
     setValue({ stars: loaded.value.stars, tags: loaded.value.tags })
     setNotes(loaded.value.notes)
+    setCookings(loaded.value.cookings)
     setNewNote('')
     setStatus('idle')
     setError('')
   }
   const ready = loadedFor === recipe.id
-
-  useEffect(() => {
-    if (!ready || sessionStorage.getItem('gboy-scroll-thoughts') !== '1') return
-    sessionStorage.removeItem('gboy-scroll-thoughts')
-    document.getElementById('rate-recipe')?.scrollIntoView({ block: 'start' })
-  }, [ready])
 
   async function change(next) {
     const previous = value
@@ -264,6 +311,7 @@ export function RecipeThoughts({ recipe, userId, onRated, signInLink }) {
         value={value}
         onChange={change}
         disabled={busy}
+        cookings={cookings}
         notes={notes}
         onNotesChange={setNotes}
         newNote={newNote}
@@ -324,14 +372,15 @@ export function ThoughtsPage({ userId, recipesById, onRated }) {
       option('rated', 'Rated', (item) => item.stars != null),
       ...thoughtTags.map((tag) => option(tag.id, tag.label, (item) => item.tags.includes(tag.id))),
       option('notes', 'With notes', (item) => item.notes.length > 0),
+      option('made', 'Made it', (item) => item.cookings.length > 0),
     ].filter((entry) => entry.id === 'all' || entry.count > 0)
   }, [items])
 
-  // A recipe drops off the list when its last note goes and it has no stars or tags.
+  // A recipe drops off the list when its last note goes and nothing else is left.
   function notesChanged(recipeId, notes) {
     setItems((current) => current
       .map((item) => (item.recipeId === recipeId ? { ...item, notes } : item))
-      .filter((item) => item.stars != null || item.tags.length || item.notes.length))
+      .filter((item) => item.stars != null || item.tags.length || item.notes.length || item.cookings.length))
   }
 
   async function remove(item) {
@@ -339,7 +388,10 @@ export function ThoughtsPage({ userId, recipesById, onRated }) {
     setError('')
     try {
       onRated(item.recipeId, await deleteMyThoughts(item.recipeId, userId))
-      setItems((current) => current.filter((other) => other.recipeId !== item.recipeId))
+      // Its cooking history isn't part of it, so a cooked recipe stays listed.
+      setItems((current) => current
+        .map((other) => (other.recipeId === item.recipeId ? { ...other, stars: null, tags: [], notes: [] } : other))
+        .filter((other) => other.recipeId !== item.recipeId || other.cookings.length))
     } catch (err) {
       setError(saveError(err))
     } finally {
@@ -373,17 +425,20 @@ export function ThoughtsPage({ userId, recipesById, onRated }) {
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <a href={`#/recipe/${item.recipeId}`} className="font-serif text-xl font-semibold text-forest underline-offset-4 hover:underline">{title}</a>
-                    {(item.stars != null || item.tags.length > 0) && (
+                    {(item.stars != null || item.tags.length > 0 || item.cookings.length > 0) && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-2">
                         {item.stars != null && <Stars value={item.stars} className="size-4" />}
                         <TagChips tags={item.tags} />
+                        {item.cookings.length > 0 && (
+                          <span className="inline-flex items-center gap-1 text-xs text-forest/55" title={cookingDays(item.cookings).map((entry) => shortDate(entry.at) + (entry.count > 1 ? ` ×${entry.count}` : '')).join(', ')}>
+                            <Icon name="pot" className="size-3.5 text-coral" />
+                            Made {times(item.cookings.length)} · last {shortDate(item.cookings[0])}
+                          </span>
+                        )}
                       </div>
                     )}
                   </div>
                   <div className="flex items-center gap-2">
-                    <a href={`#/recipe/${item.recipeId}`} onClick={() => sessionStorage.setItem('gboy-scroll-thoughts', '1')} className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-semibold text-forest/65 ring-1 ring-forest/12 transition hover:text-forest hover:ring-forest/30">
-                      <Icon name="edit" className="size-4" /> Open
-                    </a>
                     {confirming === item.recipeId ? (
                       <>
                         <button type="button" onClick={() => remove(item)} disabled={deleting === item.recipeId} className="rounded-full bg-coral px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-coral/90 disabled:opacity-60">
@@ -398,7 +453,7 @@ export function ThoughtsPage({ userId, recipesById, onRated }) {
                     )}
                   </div>
                 </div>
-                {confirming === item.recipeId && <p className="mt-3 text-xs text-forest/55">Deletes your rating, tags and every note for this recipe. It can’t be undone.</p>}
+                {confirming === item.recipeId && <p className="mt-3 text-xs text-forest/55">Deletes your rating, tags and every note for this recipe. It can’t be undone. Your cooking history stays.</p>}
                 {item.notes.length > 0 && (
                   <div className="mt-3">
                     <NoteList notes={item.notes} onNotesChange={(notes) => notesChanged(item.recipeId, notes)} />

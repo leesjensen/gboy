@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createRecipe, deleteMyAccount, deleteRecipe, sendSignInCode, updateRecipe, verifySignInCode } from './supabase.js'
 import { Breadcrumbs, Icon } from './ui.jsx'
 import { infoType } from './cooking.js'
@@ -204,6 +204,88 @@ const withKey = (block) => ({ ...block, key: nextKey++ })
 
 // Edits a saved recipe, or creates one (from scratch, or from a `draft` such as
 // a recipe read from a photo). `intro` is shown above the form.
+// Drag a recipe line by its handle (mouse, pen or touch) to move it. While
+// dragging, the line follows the pointer, a bar shows where it will land,
+// and the page scrolls near the top or bottom of the screen. Escape cancels.
+// Returns { drag: { key, dy, from, target } | null, handleProps(key) }.
+function useLineDrag(listRef, onDrop) {
+  const [drag, setDrag] = useState(null)
+  const live = useRef(null)
+
+  function update() {
+    const current = live.current
+    if (!current) return
+    const y = current.clientY + window.scrollY
+    setDrag({ key: current.key, from: current.from, dy: y - current.startY, target: current.mids.filter((mid) => mid < y).length })
+  }
+  function stop(drop) {
+    const current = live.current
+    if (!current) return
+    live.current = null
+    setDrag(null)
+    if (drop) {
+      const y = current.clientY + window.scrollY
+      const target = current.mids.filter((mid) => mid < y).length
+      if (target !== current.from) onDrop(current.key, target)
+    }
+  }
+
+  const dragging = Boolean(drag)
+  useEffect(() => {
+    if (!dragging) return undefined
+    let frame
+    const edge = 90
+    const tick = () => {
+      const current = live.current
+      if (!current) return
+      const { clientY } = current
+      const step = clientY < edge ? -Math.ceil((edge - clientY) / 6) : clientY > window.innerHeight - edge ? Math.ceil((clientY - window.innerHeight + edge) / 6) : 0
+      if (step) {
+        window.scrollBy(0, step)
+        update()
+      }
+      frame = requestAnimationFrame(tick)
+    }
+    frame = requestAnimationFrame(tick)
+    const onKey = (event) => event.key === 'Escape' && stop(false)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      cancelAnimationFrame(frame)
+      document.removeEventListener('keydown', onKey)
+    }
+  })
+
+  const handleProps = (key) => ({
+    onPointerDown(event) {
+      if (event.pointerType === 'mouse' && event.button !== 0) return
+      event.preventDefault()
+      event.currentTarget.setPointerCapture(event.pointerId)
+      const items = [...listRef.current.querySelectorAll(':scope > li[data-key]')]
+      const middle = (item) => {
+        const rect = item.getBoundingClientRect()
+        return rect.top + window.scrollY + rect.height / 2
+      }
+      live.current = {
+        key,
+        from: items.findIndex((item) => item.dataset.key === String(key)),
+        mids: items.filter((item) => item.dataset.key !== String(key)).map(middle),
+        startY: event.clientY + window.scrollY,
+        clientY: event.clientY,
+      }
+      update()
+    },
+    onPointerMove(event) {
+      if (!live.current) return
+      live.current.clientY = event.clientY
+      update()
+    },
+    onPointerUp: () => stop(true),
+    onPointerCancel: () => stop(false),
+  })
+
+  return { drag, handleProps }
+}
+
 export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, categories, summaries, onSaved, onDeleted }) {
   const isNew = !recipe
   const initial = recipe || draft
@@ -242,12 +324,16 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
   const addBlock = (type) => insertBlock(blocks.length, type)
   // A new line takes the type of its neighbor; after a label, an ingredient.
   const typeAfter = (block) => (!block ? 'ingredient' : block.type === 'label' ? 'ingredient' : block.type)
-  const moveBlock = (index, offset) => setBlocks((current) => {
-    const next = [...current]
-    const [block] = next.splice(index, 1)
-    next.splice(index + offset, 0, block)
+  // Moves a line to `index` (counted without it).
+  const moveBlockTo = (key, index) => setBlocks((current) => {
+    const next = current.filter((block) => block.key !== key)
+    next.splice(Math.max(0, Math.min(index, next.length)), 0, current.find((block) => block.key === key))
     return next
   })
+  const lineList = useRef(null)
+  const { drag, handleProps } = useLineDrag(lineList, moveBlockTo)
+  // A drag handle keeps focus after an arrow-key move.
+  const [handleFocus, setHandleFocus] = useState(null)
 
   async function save(event) {
     event.preventDefault()
@@ -347,16 +433,26 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
 
         <section className="rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-7">
           <h2 className="font-serif text-2xl font-semibold text-forest">Recipe text</h2>
-          <p className="mt-1 text-sm leading-6 text-forest/55">Each line is an ingredient, a step, a note, a label such as “For the sauce:”, or a time or yield. Press Enter for a new line below, or + between lines to insert one there. Empty lines are dropped when you save.</p>
-          <ol className="mt-5 space-y-2.5">
-            {blocks.map((block, index) => (
-              <li key={block.key} className="group/line relative flex flex-col gap-2 rounded-2xl bg-cream/70 p-2.5 sm:flex-row sm:items-start">
+          <p className="mt-1 text-sm leading-6 text-forest/55">Each line is an ingredient, a step, a note, a label such as “For the sauce:”, or a time or yield. Press Enter for a new line below, or + between lines to insert one there. Drag a line by its handle to move it. Empty lines are dropped when you save.</p>
+          <ol ref={lineList} className={`mt-5 space-y-2.5 ${drag ? 'select-none' : ''}`}>
+            {blocks.map((block, index) => {
+              const dragged = drag?.key === block.key
+              // Where the bar goes: before this line, or after it when it's the last.
+              const others = drag ? blocks.filter((item) => item.key !== drag.key) : []
+              const otherIndex = others.findIndex((item) => item.key === block.key)
+              const moved = drag && drag.target !== drag.from
+              const barBefore = moved && !dragged && otherIndex === drag.target
+              const barAfter = moved && !dragged && otherIndex === others.length - 1 && drag.target === others.length
+              return (
+              <li key={block.key} data-key={block.key} style={dragged ? { transform: `translateY(${drag.dy}px)` } : undefined} className={`group/line relative flex flex-col gap-2 rounded-2xl p-2.5 sm:flex-row sm:items-start ${dragged ? 'z-20 bg-white shadow-xl ring-2 ring-forest/25' : 'bg-cream/70'}`}>
+                {barBefore && <span aria-hidden="true" className="absolute -top-[0.45rem] left-2 right-2 h-[3px] rounded-full bg-coral" />}
+                {barAfter && <span aria-hidden="true" className="absolute -bottom-[0.45rem] left-2 right-2 h-[3px] rounded-full bg-coral" />}
                 <button
                   type="button"
                   aria-label={`Insert a line before line ${index + 1}`}
                   title="Insert a line here"
                   onClick={() => insertBlock(index, index ? typeAfter(blocks[index - 1]) : block.type === 'label' ? 'label' : block.type)}
-                  className="absolute -top-[0.95rem] left-1/2 z-10 grid size-6 -translate-x-1/2 place-items-center rounded-full bg-white text-forest/60 opacity-0 shadow-sm ring-1 ring-forest/15 transition hover:bg-forest hover:text-white focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:none)]:opacity-100"
+                  className={`absolute -top-[0.95rem] left-1/2 z-10 grid size-6 -translate-x-1/2 place-items-center rounded-full bg-white text-forest/60 shadow-sm ring-1 ring-forest/15 transition hover:bg-forest hover:text-white ${drag ? 'pointer-events-none opacity-0' : 'opacity-0 focus-visible:opacity-100 group-hover/line:opacity-100 [@media(hover:none)]:opacity-100'}`}
                 >
                   <Icon name="plus" className="size-3.5" />
                 </button>
@@ -380,12 +476,34 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
                   className={`${inputClass} min-h-[2.75rem] resize-y`}
                 />
                 <div className="flex shrink-0 gap-1 self-end sm:self-start">
-                  <button type="button" aria-label="Move up" disabled={index === 0} onClick={() => moveBlock(index, -1)} className="grid size-10 place-items-center rounded-xl text-forest/55 transition hover:bg-white hover:text-forest disabled:opacity-30"><Icon name="up" className="size-4" /></button>
-                  <button type="button" aria-label="Move down" disabled={index === blocks.length - 1} onClick={() => moveBlock(index, 1)} className="grid size-10 place-items-center rounded-xl text-forest/55 transition hover:bg-white hover:text-forest disabled:opacity-30"><Icon name="down" className="size-4" /></button>
+                  <button
+                    type="button"
+                    aria-label={`Move line ${index + 1}: drag, or use the up and down arrow keys`}
+                    title="Drag to move"
+                    ref={(element) => {
+                      if (element && block.key === handleFocus) {
+                        element.focus()
+                        setHandleFocus(null)
+                      }
+                    }}
+                    {...handleProps(block.key)}
+                    onKeyDown={(event) => {
+                      const offset = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+                      if (!offset) return
+                      event.preventDefault()
+                      if (index + offset < 0 || index + offset >= blocks.length) return
+                      moveBlockTo(block.key, index + offset)
+                      setHandleFocus(block.key)
+                    }}
+                    className={`grid size-10 touch-none place-items-center rounded-xl transition hover:bg-white hover:text-forest ${dragged ? 'cursor-grabbing bg-white text-forest' : 'cursor-grab text-forest/45'}`}
+                  >
+                    <Icon name="grip" className="size-5" />
+                  </button>
                   <button type="button" aria-label="Remove line" onClick={() => removeBlock(block.key)} className="grid size-10 place-items-center rounded-xl text-forest/55 transition hover:bg-white hover:text-coral"><Icon name="close" className="size-4" /></button>
                 </div>
               </li>
-            ))}
+              )
+            })}
           </ol>
           <div className="mt-4 flex flex-wrap gap-2">
             {blockTypes.map((type) => (
