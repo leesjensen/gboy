@@ -194,7 +194,7 @@
     "sourceEndPage": 3,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 30 min - serves 8"
       },
       {
@@ -255,7 +255,7 @@
     "sourceEndPage": 5,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 40 minutes - serves 8"
       },
       {
@@ -340,7 +340,7 @@
     "sourceEndPage": 4,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 35 minutes - serves 6"
       },
       {
@@ -466,7 +466,7 @@
     "sourceEndPage": 6,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 10 minutes total - makes 1 cup"
       },
       {
@@ -531,7 +531,7 @@
     "sourceEndPage": 5,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -596,7 +596,7 @@
     "sourceEndPage": 5,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 50 minutes total - Serves 6"
       },
       {
@@ -653,7 +653,7 @@
     "sourceEndPage": 5,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 15 minutes - serves 6"
       },
       {
@@ -714,7 +714,7 @@
     "sourceEndPage": 6,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -755,7 +755,7 @@
     "sourceEndPage": 6,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -829,7 +829,7 @@
     "sourceEndPage": 7,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 serving"
       },
       {
@@ -906,7 +906,7 @@
     "sourceEndPage": 8,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 serving"
       },
       {
@@ -983,7 +983,7 @@
     "sourceEndPage": 10,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 serving"
       },
       {
@@ -1048,7 +1048,7 @@
     "sourceEndPage": 8,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 serving"
       },
       {
@@ -1800,7 +1800,7 @@
     "sourceEndPage": 14,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4 servings"
       },
       {
@@ -1991,7 +1991,7 @@
     "sourceEndPage": 14,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 big loaves"
       },
       {
@@ -2000,11 +2000,7 @@
       },
       {
         "type": "ingredient",
-        "text": "1 ¼ c oil or melted butter (I use a cube of butter and enough oil to"
-      },
-      {
-        "type": "meta",
-        "text": "make 1 ¼ c.)"
+        "text": "1 ¼ c oil or melted butter (I use a cube of butter and enough oil to make 1 ¼ c.)"
       },
       {
         "type": "ingredient",
@@ -2105,7 +2101,7 @@
     "sourceEndPage": 15,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 loaves"
       },
       {
@@ -2303,7 +2299,7 @@
         "text": "Rich & gooey – could pass as cake"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 loaves"
       },
       {
@@ -2493,7 +2489,7 @@
     "sourceEndPage": 17,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8 Generous Slices"
       },
       {
@@ -2574,7 +2570,7 @@
     "sourceEndPage": 17,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 loaf"
       },
       {
@@ -2651,7 +2647,7 @@
     "sourceEndPage": 18,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 large loaf, or approximately 10 servings"
       },
       {
@@ -2732,7 +2728,7 @@
     "sourceEndPage": 18,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 loaf"
       },
       {
@@ -3020,7 +3016,7 @@
     "sourceEndPage": 19,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 10 servings"
       },
       {
@@ -3166,7 +3162,7 @@
     "sourceEndPage": 20,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 tortillas"
       },
       {
@@ -3478,7 +3474,7 @@
     "sourceEndPage": 21,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 2 loaves"
       },
       {
@@ -3579,7 +3575,7 @@
     "sourceEndPage": 22,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 muffins"
       },
       {
@@ -3777,7 +3773,7 @@
     "sourceEndPage": 22,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 dozen."
       },
       {
@@ -3842,7 +3838,7 @@
     "sourceEndPage": 22,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 dozen"
       },
       {
@@ -3919,7 +3915,7 @@
     "sourceEndPage": 24,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 rolls"
       },
       {
@@ -3999,7 +3995,7 @@
         "text": "Remove from the oven and let cool on a rack."
       },
       {
-        "type": "meta",
+        "type": "step",
         "text": "Serve warm with butter and honey."
       }
     ],
@@ -4016,7 +4012,7 @@
     "sourceEndPage": 23,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes two 9x5 inch loaves"
       },
       {
@@ -4187,11 +4183,7 @@
       },
       {
         "type": "ingredient",
-        "text": "1T 2 T gluten flour (this is the ingredient that"
-      },
-      {
-        "type": "meta",
-        "text": "makes these so soft and smooth)"
+        "text": "1T 2 T gluten flour (this is the ingredient that makes these so soft and smooth)"
       },
       {
         "type": "ingredient",
@@ -4298,7 +4290,7 @@
         "text": "*Whole Wheat Bread (Sarah Dodson’s recipe)"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 (8x4 inch) loaves"
       },
       {
@@ -4436,7 +4428,7 @@
     "sourceEndPage": 26,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes two 9x5-inch loaves"
       },
       {
@@ -4541,7 +4533,7 @@
     "sourceEndPage": 27,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes sixteen 3-inch rolls"
       },
       {
@@ -4647,7 +4639,7 @@
     "sourceEndPage": 27,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 3 dozen rolls"
       },
       {
@@ -4708,7 +4700,7 @@
     "sourceEndPage": 27,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 dozen rolls"
       },
       {
@@ -4890,7 +4882,7 @@
     "sourceEndPage": 28,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 48 rolls"
       },
       {
@@ -4955,7 +4947,7 @@
     "sourceEndPage": 29,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 5-6 dozen dinner rolls or 3-4 dozen cinnamon rolls"
       },
       {
@@ -5085,7 +5077,7 @@
     "sourceEndPage": 29,
     "blocks": [
       {
-        "type": "meta",
+        "type": "time",
         "text": "Prep Time: 4 hrs - Total Time: 4 1/2 hrs"
       },
       {
@@ -5206,7 +5198,7 @@
     "sourceEndPage": 31,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 2 loaves"
       },
       {
@@ -5352,7 +5344,7 @@
     "sourceEndPage": 30,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 bread bowls"
       },
       {
@@ -5735,7 +5727,7 @@
     "sourceEndPage": 34,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 loaves"
       },
       {
@@ -5873,7 +5865,7 @@
     "sourceEndPage": 35,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 rolls"
       },
       {
@@ -6007,11 +5999,7 @@
       },
       {
         "type": "step",
-        "text": "Add the yeast, sugar, salt, and oil. Whisk together to"
-      },
-      {
-        "type": "meta",
-        "text": "make a “spongy” dough. Let sit for 10-15 minutes."
+        "text": "Add the yeast, sugar, salt, and oil. Whisk together to make a “spongy” dough. Let sit for 10-15 minutes."
       },
       {
         "type": "step",
@@ -6059,11 +6047,7 @@
       },
       {
         "type": "step",
-        "text": "Bake the full pizza another 8-10 minutes. Slice and"
-      },
-      {
-        "type": "meta",
-        "text": "serve."
+        "text": "Bake the full pizza another 8-10 minutes. Slice and serve."
       }
     ],
     "sourceText": "1 c lukewarm water\n1 T olive oil\n1 c whole wheat flour\n2 c white flour\n1 pkg yeast\n1 T sugar\n1 t Italian seasoning\n2 T Parmesan cheese\n1 t salt\nOlive oil and garlic salt (optional)\nIn a mixing bowl, combine the lukewarm water and 1 c of the white flour. Add the yeast, sugar, salt, and oil. Whisk together to\nmake a “spongy” dough. Let sit for 10-15 minutes.\nAdd the remaining 2 c of flour to the sponge and stir with a wooden spoon. When the dough becomes thick enough, knead it\nby hand for 6-8 minutes on a floured surface or in a floured bowl, until it reaches the consistency of soft baby skin. Knead\nseasonings and Parmesan cheese into the dough. Place in a floured or greased bowl and let rise for 45 minutes to 1 hour.\nOnce the dough has risen and doubled in size, the dough is ready to be formed. Preheat the oven to 350 degrees. Place the\ndough on a lightly floured surface. Sprinkle flour over the dough and on the rolling pin. Roll out the dough to the desired size.\nBrush the edges of the dough with olive oil and sprinkle with garlic salt, if desired.\nBake the crust for 8 minutes, remove from oven and load with toppings. Bake the full pizza another 8-10 minutes. Slice and\nserve.",
@@ -6079,7 +6063,7 @@
     "sourceEndPage": 36,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 16-in or 2 12-in or 4 9-in pizzas"
       },
       {
@@ -6298,7 +6282,7 @@
     "sourceEndPage": 37,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 servings -- takes 1 hour 25 minutes"
       },
       {
@@ -6488,7 +6472,7 @@
     "sourceEndPage": 40,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 servings - takes 65 minutes"
       },
       {
@@ -6585,7 +6569,7 @@
     "sourceEndPage": 40,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 15 or 16 4” waffles"
       },
       {
@@ -6747,7 +6731,7 @@
     "sourceEndPage": 40,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -6921,7 +6905,7 @@
     "sourceEndPage": 41,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 quarter waffles"
       },
       {
@@ -7022,7 +7006,7 @@
     "sourceEndPage": 42,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4-6; takes ~40 min total"
       },
       {
@@ -7152,7 +7136,7 @@
     "sourceEndPage": 43,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -7221,7 +7205,7 @@
     "sourceEndPage": 42,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 30 triangles"
       },
       {
@@ -7298,7 +7282,7 @@
     "sourceEndPage": 43,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6-8 pancakes"
       },
       {
@@ -7428,7 +7412,7 @@
     "sourceEndPage": 44,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 16 minutes - Serves 4"
       },
       {
@@ -7505,7 +7489,7 @@
     "sourceEndPage": 43,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes ~16 pancakes"
       },
       {
@@ -7574,7 +7558,7 @@
     "sourceEndPage": 44,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -7769,7 +7753,7 @@
     "sourceEndPage": 46,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4 - takes 25 minutes"
       },
       {
@@ -7842,7 +7826,7 @@
     "sourceEndPage": 45,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 16 4-in pancakes - 10 minutes prep"
       },
       {
@@ -7907,7 +7891,7 @@
     "sourceEndPage": 45,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -7988,7 +7972,7 @@
     "sourceEndPage": 47,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 egg cups"
       },
       {
@@ -8033,7 +8017,7 @@
     "sourceEndPage": 46,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 pancakes"
       },
       {
@@ -8106,7 +8090,7 @@
     "sourceEndPage": 46,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 5 ¼ cups of powdered mix"
       },
       {
@@ -8204,7 +8188,7 @@
     "sourceEndPage": 47,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 nests"
       },
       {
@@ -8269,7 +8253,7 @@
     "sourceEndPage": 47,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 6 sandwiches"
       },
       {
@@ -8350,7 +8334,7 @@
     "sourceEndPage": 48,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2"
       },
       {
@@ -8456,7 +8440,7 @@
     "sourceEndPage": 48,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8-10"
       },
       {
@@ -8521,7 +8505,7 @@
     "sourceEndPage": 49,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 2"
       },
       {
@@ -8590,7 +8574,7 @@
     "sourceEndPage": 50,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 55 minutes - yields 9 bars"
       },
       {
@@ -8760,7 +8744,7 @@
     "sourceEndPage": 49,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -8821,7 +8805,7 @@
     "sourceEndPage": 51,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 7 ½ cups"
       },
       {
@@ -9076,7 +9060,7 @@
     "sourceEndPage": 51,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 cups"
       },
       {
@@ -9250,7 +9234,7 @@
     "sourceEndPage": 55,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4-5 dozen"
       },
       {
@@ -9469,7 +9453,7 @@
     "sourceEndPage": 56,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4 dozen cookies"
       },
       {
@@ -9765,7 +9749,7 @@
     "sourceEndPage": 57,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 32 cookies"
       },
       {
@@ -9846,7 +9830,7 @@
     "sourceEndPage": 58,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 36 servings"
       },
       {
@@ -9955,7 +9939,7 @@
     "sourceEndPage": 58,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 20 bars"
       },
       {
@@ -10000,7 +9984,7 @@
     "sourceEndPage": 59,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 4 dozen cookies"
       },
       {
@@ -10223,7 +10207,7 @@
     "sourceEndPage": 59,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 44 cookies"
       },
       {
@@ -10382,7 +10366,7 @@
     "sourceEndPage": 61,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 16"
       },
       {
@@ -10658,7 +10642,7 @@
     "sourceEndPage": 61,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 16 brownies"
       },
       {
@@ -10845,7 +10829,7 @@
     "sourceEndPage": 63,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 21-24 bars"
       },
       {
@@ -11190,7 +11174,7 @@
     "sourceEndPage": 63,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 dozen"
       },
       {
@@ -11239,7 +11223,7 @@
     "sourceEndPage": 65,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 36"
       },
       {
@@ -11364,7 +11348,7 @@
     "sourceEndPage": 64,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 2-3 dozen"
       },
       {
@@ -11585,7 +11569,7 @@
     "sourceEndPage": 66,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 5 dozen"
       },
       {
@@ -11695,7 +11679,7 @@
     "sourceEndPage": 66,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4 dozen cookies"
       },
       {
@@ -11793,7 +11777,7 @@
     "sourceEndPage": 66,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 24 bars"
       },
       {
@@ -11870,7 +11854,7 @@
     "sourceEndPage": 68,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 16 bars - takes 3 hours"
       },
       {
@@ -12044,7 +12028,7 @@
     "sourceEndPage": 67,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 50 cookies"
       },
       {
@@ -12125,7 +12109,7 @@
     "sourceEndPage": 68,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 16 bars - 1 hour 30 min total prep time"
       },
       {
@@ -12270,7 +12254,7 @@
         "text": "They taste like little coffeecakes."
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 3 dozen"
       },
       {
@@ -12359,7 +12343,7 @@
     "sourceEndPage": 68,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 1 hr 10 minutes total - Makes 24 bars"
       },
       {
@@ -12488,7 +12472,7 @@
         "text": "*Oatmeal Scotchies (This is a Nestle recipe, but was a favorite of the Campbell family that Lisa used to babysit for.)"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 4 dozen cookies"
       },
       {
@@ -12565,7 +12549,7 @@
     "sourceEndPage": 70,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 36-60 cookies, depending on the size"
       },
       {
@@ -12946,7 +12930,7 @@
     "sourceEndPage": 72,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 10-12"
       },
       {
@@ -13066,7 +13050,7 @@
         "text": "7. Hold cake with 1 hand and gently press chopped pecans onto sides with other hand. Chill for at least 1 hour before serving. (The cake may be refrigerated for up to 24 hours before serving.) Carrot Cake with Cream Cheese Frosting - This recipe was titled “Mother’s Carrot Cake (small size)” and was given to Eleanor by Lisa, but Lisa has no idea where it came from, nor any recollection of making it...Apparently it was good, though!"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6-8"
       },
       {
@@ -13159,7 +13143,7 @@
     "sourceEndPage": 73,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 12-14"
       },
       {
@@ -13296,7 +13280,7 @@
     "sourceEndPage": 74,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 12"
       },
       {
@@ -13393,7 +13377,7 @@
     "sourceEndPage": 73,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8-10"
       },
       {
@@ -13575,7 +13559,7 @@
     "sourceEndPage": 75,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 6 servings (or 12 muffins)"
       },
       {
@@ -13755,7 +13739,7 @@
         "text": "3. Bake 40-45 minutes or until toothpick inserted in center comes out clean. Cool in pan on cooling rack 1 hour. Apple Upside-Down Cake (from Cooks’ Illustrated, Sept & Oct 2009, page 23)"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -13860,7 +13844,7 @@
     "sourceEndPage": 76,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12-14"
       },
       {
@@ -14488,7 +14472,7 @@
     "sourceEndPage": 78,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 50 minutes total - serves 4"
       },
       {
@@ -14759,7 +14743,7 @@
     "sourceEndPage": 81,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 10-12"
       },
       {
@@ -15124,7 +15108,7 @@
     "sourceEndPage": 83,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 16 servings"
       },
       {
@@ -15346,7 +15330,7 @@
     "sourceEndPage": 83,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 10 servings"
       },
       {
@@ -15812,7 +15796,7 @@
     "sourceEndPage": 86,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 12"
       },
       {
@@ -15889,7 +15873,7 @@
     "sourceEndPage": 87,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 14-16 cupcakes"
       },
       {
@@ -15966,7 +15950,7 @@
     "sourceEndPage": 86,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 3 cups"
       },
       {
@@ -16230,7 +16214,7 @@
     "sourceEndPage": 87,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 24 cupcakes"
       },
       {
@@ -16547,7 +16531,7 @@
     "sourceEndPage": 89,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 12"
       },
       {
@@ -16628,7 +16612,7 @@
     "sourceEndPage": 90,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 10-12"
       },
       {
@@ -16790,7 +16774,7 @@
     "sourceEndPage": 90,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 cups frosting - takes 35 minutes"
       },
       {
@@ -16835,7 +16819,7 @@
     "sourceEndPage": 90,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 - takes 1 hr 25 min"
       },
       {
@@ -16912,7 +16896,7 @@
     "sourceEndPage": 91,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 10 minutes; makes 4 to 5 cups"
       },
       {
@@ -17335,7 +17319,7 @@
         "text": "Start to finish: 10-24 hours; Hands-on time: 1 ½ hours)"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 20 croissants"
       },
       {
@@ -17452,7 +17436,7 @@
     "sourceEndPage": 94,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 servings"
       },
       {
@@ -17687,7 +17671,7 @@
     "sourceEndPage": 95,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 6 servings"
       },
       {
@@ -17951,7 +17935,7 @@
     "sourceEndPage": 97,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 servings"
       },
       {
@@ -18664,7 +18648,7 @@
     "sourceEndPage": 101,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 5-6 servings"
       },
       {
@@ -18721,7 +18705,7 @@
     "sourceEndPage": 100,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 2 pies"
       },
       {
@@ -18879,7 +18863,7 @@
     "sourceEndPage": 102,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 12"
       },
       {
@@ -19048,7 +19032,7 @@
     "sourceEndPage": 102,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes ~12 rolls"
       },
       {
@@ -19222,7 +19206,7 @@
     "sourceEndPage": 103,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8-10"
       },
       {
@@ -19470,11 +19454,7 @@
       },
       {
         "type": "ingredient",
-        "text": "1 pkg (3 oz) Butterscotch Cook n’"
-      },
-      {
-        "type": "meta",
-        "text": "Serve Pudding"
+        "text": "1 pkg (3 oz) Butterscotch Cook n’ Serve Pudding"
       },
       {
         "type": "ingredient",
@@ -19518,7 +19498,7 @@
     "sourceEndPage": 104,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6 - Total prep time 40 minutes"
       },
       {
@@ -19591,7 +19571,7 @@
     "sourceEndPage": 105,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 8"
       },
       {
@@ -19781,7 +19761,7 @@
         "text": "Divine! The berries melt in your mouth."
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -19862,7 +19842,7 @@
     "sourceEndPage": 106,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8 servings (16 servings with double recipe)"
       },
       {
@@ -19975,7 +19955,7 @@
     "sourceEndPage": 105,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8 - 65 minutes total prep"
       },
       {
@@ -20120,7 +20100,7 @@
         "text": "5. Fold whipped topping into pumpkin mixture; stir in nutmeg and pumpkin pie spice. Pour pumpkin mixture into graham cracker crust. Cover pie with plastic wrap and refrigerate overnight. Gently remove pie from springform pan. Streusel-topped Pumpkin Chocolate Chip Muffins (from Savoring the Seasons with Our Best Bites, p. 140)"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 24 muffins (+24 mini muffins)"
       },
       {
@@ -20246,7 +20226,7 @@
     "sourceEndPage": 107,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 7 quarts"
       },
       {
@@ -20456,7 +20436,7 @@
     "sourceEndPage": 109,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 16 - total time 3:40 + cooling"
       },
       {
@@ -20618,7 +20598,7 @@
     "sourceEndPage": 110,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 8 servings"
       },
       {
@@ -20732,7 +20712,7 @@
     "sourceEndPage": 110,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -20822,7 +20802,7 @@
     "sourceEndPage": 110,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -20916,7 +20896,7 @@
     "sourceEndPage": 111,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 lbs"
       },
       {
@@ -21480,7 +21460,7 @@
     "sourceEndPage": 115,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes approximately 4-dozen 1-inch scoop cookies"
       },
       {
@@ -21588,7 +21568,7 @@
         "text": "●"
       },
       {
-        "type": "meta",
+        "type": "step",
         "text": "Make small individual cakes"
       },
       {
@@ -21682,7 +21662,7 @@
     "sourceEndPage": 116,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 18 - ½ c servings"
       },
       {
@@ -21739,7 +21719,7 @@
     "sourceEndPage": 115,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 16"
       },
       {
@@ -21978,7 +21958,7 @@
     "sourceEndPage": 116,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 28 eggs"
       },
       {
@@ -22108,7 +22088,7 @@
     "sourceEndPage": 117,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 quart"
       },
       {
@@ -22295,7 +22275,7 @@
     "sourceEndPage": 118,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 6 servings"
       },
       {
@@ -22332,11 +22312,7 @@
       },
       {
         "type": "step",
-        "text": "4. When ready to serve, chill serving dishes and food processor parts. Put frozen cubes in and pulse in short bursts to"
-      },
-      {
-        "type": "meta",
-        "text": "make smooth sorbet."
+        "text": "4. When ready to serve, chill serving dishes and food processor parts. Put frozen cubes in and pulse in short bursts to make smooth sorbet."
       }
     ],
     "sourceText": "Makes about 6 servings\n1 ¼ c water\n½ c sugar\n1 ½ c fresh or thawed raspberries or\nblackberries\n1 c orange juice\n2 T fresh lemon juice\n1. Combine 1 c water and sugar in small saucepan. Bring to a simmer and continue simmering about 3 minutes, stirring\noften, until sugar dissolves. Remove from heat and cool.\n2. Put berries and ¼ c water in food processor. Puree 30 seconds. Strain in sieve to remove seeds.\n3. Mix all together in a pitcher, then pour into 2 ice cube trays. Freeze about 6 hours.\n4. When ready to serve, chill serving dishes and food processor parts. Put frozen cubes in and pulse in short bursts to\nmake smooth sorbet.",
@@ -22352,7 +22328,7 @@
     "sourceEndPage": 118,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 3 ½ cups"
       },
       {
@@ -22405,7 +22381,7 @@
     "sourceEndPage": 118,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -22507,7 +22483,7 @@
     "sourceEndPage": 120,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 2 cups"
       },
       {
@@ -22609,7 +22585,7 @@
     "sourceEndPage": 119,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 ½ quarts"
       },
       {
@@ -22674,7 +22650,7 @@
     "sourceEndPage": 120,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes eight 4 oz ice pops"
       },
       {
@@ -22723,7 +22699,7 @@
     "sourceEndPage": 121,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4 popsicles"
       },
       {
@@ -22918,7 +22894,7 @@
     "sourceEndPage": 121,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 ½ cups"
       },
       {
@@ -22983,7 +22959,7 @@
     "sourceEndPage": 122,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 16-18 crepes"
       },
       {
@@ -23028,7 +23004,7 @@
     "sourceEndPage": 122,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 6 servings, takes 2 hours"
       },
       {
@@ -23158,7 +23134,7 @@
     "sourceEndPage": 123,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 (8 oz) servings"
       },
       {
@@ -23279,7 +23255,7 @@
     "sourceEndPage": 123,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 117 1x1 inch caramels"
       },
       {
@@ -23332,7 +23308,7 @@
     "sourceEndPage": 124,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "yield: 12 PEANUT BUTTER CUPS prep time: 1 HR 20 MINS"
       },
       {
@@ -23660,7 +23636,7 @@
     "sourceEndPage": 126,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 1"
       },
       {
@@ -23821,7 +23797,7 @@
         "text": "Razzle-Dazzle Smoothie"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 1"
       },
       {
@@ -23854,7 +23830,7 @@
     "sourceEndPage": 126,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 1"
       },
       {
@@ -23985,7 +23961,7 @@
     "sourceEndPage": 126,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 2"
       },
       {
@@ -24018,7 +23994,7 @@
     "sourceEndPage": 126,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 2"
       },
       {
@@ -24059,7 +24035,7 @@
     "sourceEndPage": 126,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 1"
       },
       {
@@ -24092,7 +24068,7 @@
     "sourceEndPage": 127,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 2 servings"
       },
       {
@@ -24133,7 +24109,7 @@
     "sourceEndPage": 128,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -24182,7 +24158,7 @@
     "sourceEndPage": 127,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -24276,7 +24252,7 @@
     "sourceEndPage": 127,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 3 cups"
       },
       {
@@ -24457,7 +24433,7 @@
     "sourceEndPage": 128,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4 servings"
       },
       {
@@ -24543,7 +24519,7 @@
     "sourceEndPage": 128,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8 servings"
       },
       {
@@ -24990,7 +24966,7 @@
     "sourceEndPage": 130,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 3 servings"
       },
       {
@@ -25080,7 +25056,7 @@
     "sourceEndPage": 131,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 3 cups"
       },
       {
@@ -25125,7 +25101,7 @@
     "sourceEndPage": 130,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2"
       },
       {
@@ -25272,7 +25248,7 @@
     "sourceEndPage": 131,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -25346,7 +25322,7 @@
     "sourceEndPage": 131,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2-3 large servings"
       },
       {
@@ -25391,7 +25367,7 @@
     "sourceEndPage": 131,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 2"
       },
       {
@@ -25849,7 +25825,7 @@
     "sourceEndPage": 135,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 10 regular size water bottles"
       },
       {
@@ -25910,7 +25886,7 @@
     "sourceEndPage": 134,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 quarts"
       },
       {
@@ -26033,7 +26009,7 @@
     "sourceEndPage": 135,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 servings"
       },
       {
@@ -26098,7 +26074,7 @@
     "sourceEndPage": 136,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 12"
       },
       {
@@ -26681,7 +26657,7 @@
     "sourceEndPage": 138,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 6 drinks"
       },
       {
@@ -26791,7 +26767,7 @@
     "sourceEndPage": 138,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8"
       },
       {
@@ -27081,7 +27057,7 @@
     "sourceEndPage": 140,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 12-inch pizzas"
       },
       {
@@ -27170,7 +27146,7 @@
     "sourceEndPage": 141,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 2 13-inch pizzas"
       },
       {
@@ -27389,7 +27365,7 @@
     "sourceEndPage": 142,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -27648,7 +27624,7 @@
     "sourceEndPage": 143,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6 - takes 1 hour total"
       },
       {
@@ -27717,7 +27693,7 @@
     "sourceEndPage": 144,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -27802,7 +27778,7 @@
     "sourceEndPage": 144,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8-10"
       },
       {
@@ -27879,7 +27855,7 @@
     "sourceEndPage": 144,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 2 hours - yields 6 servings"
       },
       {
@@ -28057,7 +28033,7 @@
     "sourceEndPage": 146,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 1 hour 20 minutes - yields ~1 ¼ lbs"
       },
       {
@@ -28252,7 +28228,7 @@
     "sourceEndPage": 147,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4 (this was yummy)"
       },
       {
@@ -28588,7 +28564,7 @@
     "sourceEndPage": 148,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 8 servings"
       },
       {
@@ -28701,7 +28677,7 @@
     "sourceEndPage": 149,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -28815,7 +28791,7 @@
     "sourceEndPage": 150,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4-6 / 15 minute prep time"
       },
       {
@@ -28892,7 +28868,7 @@
     "sourceEndPage": 149,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4 - takes 45 minutes total (entree ingredients)"
       },
       {
@@ -28969,7 +28945,7 @@
     "sourceEndPage": 150,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 servings (approximately 1 1/4 cups each)."
       },
       {
@@ -29026,7 +29002,7 @@
     "sourceEndPage": 151,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 5 servings"
       },
       {
@@ -29233,7 +29209,7 @@
     "sourceEndPage": 152,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 servings"
       },
       {
@@ -29306,7 +29282,7 @@
     "sourceEndPage": 153,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -29416,7 +29392,7 @@
     "sourceEndPage": 152,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8 servings"
       },
       {
@@ -29493,7 +29469,7 @@
     "sourceEndPage": 154,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 35 minutes - serves 4"
       },
       {
@@ -29574,7 +29550,7 @@
     "sourceEndPage": 153,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8-10"
       },
       {
@@ -29894,7 +29870,7 @@
     "sourceEndPage": 155,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4 to 6"
       },
       {
@@ -30064,7 +30040,7 @@
     "sourceEndPage": 157,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 24+ dumplings"
       },
       {
@@ -30141,7 +30117,7 @@
     "sourceEndPage": 156,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -30327,7 +30303,7 @@
     "sourceEndPage": 157,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -30412,7 +30388,7 @@
     "sourceEndPage": 159,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 ½ cups"
       },
       {
@@ -30550,7 +30526,7 @@
     "sourceEndPage": 158,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -30659,7 +30635,7 @@
     "sourceEndPage": 159,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 16 taquitos"
       },
       {
@@ -30830,7 +30806,7 @@
     "sourceEndPage": 160,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -30932,7 +30908,7 @@
     "sourceEndPage": 161,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 9"
       },
       {
@@ -31021,7 +30997,7 @@
     "sourceEndPage": 160,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -31269,7 +31245,7 @@
     "sourceEndPage": 162,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8-10 servings"
       },
       {
@@ -31334,7 +31310,7 @@
     "sourceEndPage": 163,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 10-12 servings"
       },
       {
@@ -31439,7 +31415,7 @@
     "sourceEndPage": 162,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -31718,7 +31694,7 @@
     "sourceEndPage": 163,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 3; 5 minute prep time"
       },
       {
@@ -31856,7 +31832,7 @@
     "sourceEndPage": 165,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8 servings"
       },
       {
@@ -31933,7 +31909,7 @@
     "sourceEndPage": 165,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6-8"
       },
       {
@@ -32374,7 +32350,7 @@
     "sourceEndPage": 167,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 12"
       },
       {
@@ -32500,7 +32476,7 @@
     "sourceEndPage": 168,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -32590,7 +32566,7 @@
     "sourceEndPage": 169,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -32862,7 +32838,7 @@
     "sourceEndPage": 170,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -32996,7 +32972,7 @@
     "sourceEndPage": 171,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -33162,7 +33138,7 @@
     "sourceEndPage": 171,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 servings"
       },
       {
@@ -33271,7 +33247,7 @@
     "sourceEndPage": 172,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -33344,7 +33320,7 @@
     "sourceEndPage": 171,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -33389,7 +33365,7 @@
     "sourceEndPage": 172,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4-6"
       },
       {
@@ -33474,7 +33450,7 @@
     "sourceEndPage": 173,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8-10"
       },
       {
@@ -33685,7 +33661,7 @@
     "sourceEndPage": 173,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -34207,7 +34183,7 @@
     "sourceEndPage": 176,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4-6 servings"
       },
       {
@@ -34374,7 +34350,7 @@
     "sourceEndPage": 177,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 to 6 servings"
       },
       {
@@ -34549,7 +34525,7 @@
     "sourceEndPage": 178,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -34614,7 +34590,7 @@
     "sourceEndPage": 177,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 9x13 pan"
       },
       {
@@ -34764,7 +34740,7 @@
         "text": "Mix cream of chicken soup and milk with turkey and warm on stove until heated through."
       },
       {
-        "type": "meta",
+        "type": "step",
         "text": "Serve rice with sauce and other toppings."
       }
     ],
@@ -34993,7 +34969,7 @@
     "sourceEndPage": 180,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -35143,7 +35119,7 @@
     "sourceEndPage": 180,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -35309,7 +35285,7 @@
     "sourceEndPage": 182,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -35516,7 +35492,7 @@
     "sourceEndPage": 183,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -35618,7 +35594,7 @@
     "sourceEndPage": 183,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -36042,7 +36018,7 @@
     "sourceEndPage": 184,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes a little over an hour to make - Serves 6"
       },
       {
@@ -36151,7 +36127,7 @@
     "sourceEndPage": 185,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -36399,7 +36375,7 @@
     "sourceEndPage": 186,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -36460,7 +36436,7 @@
     "sourceEndPage": 187,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -36533,7 +36509,7 @@
     "sourceEndPage": 186,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -36586,7 +36562,7 @@
     "sourceEndPage": 187,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 4-in burgers"
       },
       {
@@ -36862,7 +36838,7 @@
     "sourceEndPage": 188,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -37065,7 +37041,7 @@
     "sourceEndPage": 189,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 5"
       },
       {
@@ -37142,7 +37118,7 @@
     "sourceEndPage": 190,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -37300,7 +37276,7 @@
     "sourceEndPage": 190,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -37381,7 +37357,7 @@
     "sourceEndPage": 190,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6"
       },
       {
@@ -37838,7 +37814,7 @@
     "sourceEndPage": 192,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -37903,7 +37879,7 @@
     "sourceEndPage": 193,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -37988,7 +37964,7 @@
     "sourceEndPage": 194,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6-8"
       },
       {
@@ -38045,7 +38021,7 @@
     "sourceEndPage": 193,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -38187,7 +38163,7 @@
     "sourceEndPage": 195,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes ~3 ½ cups - takes 30 minutes"
       },
       {
@@ -38370,7 +38346,7 @@
     "sourceEndPage": 196,
     "blocks": [
       {
-        "type": "meta",
+        "type": "time",
         "text": "takes 2 ½ hours"
       },
       {
@@ -38500,7 +38476,7 @@
     "sourceEndPage": 195,
     "blocks": [
       {
-        "type": "meta",
+        "type": "time",
         "text": "takes 2 ½ hours"
       },
       {
@@ -38622,7 +38598,7 @@
     "sourceEndPage": 197,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -38707,7 +38683,7 @@
     "sourceEndPage": 196,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Takes 25 minutes; serves 4"
       },
       {
@@ -38788,7 +38764,7 @@
     "sourceEndPage": 197,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -38852,7 +38828,7 @@
         "text": "Chalupa (from Once-a-Month Cooking Family Favorites, p. 84) aka “Meaty Glob” from Mckay, back in his meat eating days"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -38941,7 +38917,7 @@
     "sourceEndPage": 198,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4 to 6"
       },
       {
@@ -39196,7 +39172,7 @@
     "sourceEndPage": 199,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes enough to marinate 2 lbs steak"
       },
       {
@@ -39306,7 +39282,7 @@
     "sourceEndPage": 199,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4-6"
       },
       {
@@ -39359,7 +39335,7 @@
     "sourceEndPage": 200,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -39504,7 +39480,7 @@
         "text": "1 hour prep time + 30 minute cook time"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 8 large-ish patties"
       },
       {
@@ -39795,7 +39771,7 @@
     "sourceEndPage": 203,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes enough to fill 10-12 empanadas"
       },
       {
@@ -39888,7 +39864,7 @@
     "sourceEndPage": 203,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 12 medium-size turnovers"
       },
       {
@@ -40265,7 +40241,7 @@
     "sourceEndPage": 205,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -40318,7 +40294,7 @@
     "sourceEndPage": 205,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings (1 ⅓ c sauce)"
       },
       {
@@ -40468,7 +40444,7 @@
     "sourceEndPage": 206,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 wraps"
       },
       {
@@ -40582,7 +40558,7 @@
     "sourceEndPage": 206,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -40655,7 +40631,7 @@
     "sourceEndPage": 207,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -40760,7 +40736,7 @@
     "sourceEndPage": 207,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -40825,7 +40801,7 @@
     "sourceEndPage": 208,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 45 minutes - serves 4"
       },
       {
@@ -41003,7 +40979,7 @@
     "sourceEndPage": 209,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -41112,7 +41088,7 @@
         "text": "4 slices provolone cheese"
       },
       {
-        "type": "meta",
+        "type": "label",
         "text": "Serve with:"
       },
       {
@@ -41153,7 +41129,7 @@
     "sourceEndPage": 208,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4 - Takes 15 minutes prep + 20 minutes cook"
       },
       {
@@ -42006,7 +41982,7 @@
     "sourceEndPage": 214,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 servings"
       },
       {
@@ -42087,7 +42063,7 @@
     "sourceEndPage": 213,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 15 servings"
       },
       {
@@ -42176,7 +42152,7 @@
     "sourceEndPage": 214,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -42257,7 +42233,7 @@
     "sourceEndPage": 214,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -42314,7 +42290,7 @@
     "sourceEndPage": 215,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6-8 mini salads"
       },
       {
@@ -42423,7 +42399,7 @@
     "sourceEndPage": 215,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -42500,7 +42476,7 @@
     "sourceEndPage": 216,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 25 minutes -- makes 4 servings"
       },
       {
@@ -42565,7 +42541,7 @@
     "sourceEndPage": 215,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -42724,7 +42700,7 @@
     "sourceEndPage": 217,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Yield: 11 servings"
       },
       {
@@ -42915,7 +42891,7 @@
     "sourceEndPage": 217,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 13-15 servings"
       },
       {
@@ -42984,7 +42960,7 @@
     "sourceEndPage": 218,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Yield: 4 servings - Total time: 30 Minutes"
       },
       {
@@ -43077,7 +43053,7 @@
     "sourceEndPage": 219,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8-10 as a side dish"
       },
       {
@@ -43231,7 +43207,7 @@
     "sourceEndPage": 220,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 12 servings"
       },
       {
@@ -43324,7 +43300,7 @@
     "sourceEndPage": 220,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 servings"
       },
       {
@@ -43510,7 +43486,7 @@
     "sourceEndPage": 220,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -43624,7 +43600,7 @@
     "sourceEndPage": 222,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -43693,7 +43669,7 @@
     "sourceEndPage": 221,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4 - takes 20 minutes"
       },
       {
@@ -43774,7 +43750,7 @@
     "sourceEndPage": 222,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4, as a main dish"
       },
       {
@@ -43851,7 +43827,7 @@
     "sourceEndPage": 223,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -43969,7 +43945,7 @@
     "sourceEndPage": 222,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 12"
       },
       {
@@ -44353,7 +44329,7 @@
     "sourceEndPage": 224,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -44402,7 +44378,7 @@
     "sourceEndPage": 225,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about ¾ cup"
       },
       {
@@ -44594,7 +44570,7 @@
     "sourceEndPage": 227,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 quart"
       },
       {
@@ -44790,7 +44766,7 @@
         "text": "This makes a thick, meaty sauce. Great for Bolognese or for hearty pizzas/calzones."
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4+"
       },
       {
@@ -44859,7 +44835,7 @@
     "sourceEndPage": 228,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 6 cups -- enough for ~2 lbs of pasta"
       },
       {
@@ -44944,7 +44920,7 @@
     "sourceEndPage": 229,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 3 cups"
       },
       {
@@ -45013,7 +44989,7 @@
     "sourceEndPage": 228,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4 - takes 3:20 total"
       },
       {
@@ -45215,7 +45191,7 @@
     "sourceEndPage": 229,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes 40 minutes - yields ~3 cups"
       },
       {
@@ -45300,7 +45276,7 @@
     "sourceEndPage": 229,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 24 oz"
       },
       {
@@ -45381,7 +45357,7 @@
     "sourceEndPage": 230,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes enough for 2-3 big pizzas"
       },
       {
@@ -45430,7 +45406,7 @@
     "sourceEndPage": 230,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 5 cups"
       },
       {
@@ -45597,7 +45573,7 @@
     "sourceEndPage": 230,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8-10"
       },
       {
@@ -45642,7 +45618,7 @@
     "sourceEndPage": 231,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 12"
       },
       {
@@ -45992,7 +45968,7 @@
     "sourceEndPage": 233,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 8 (1 cup) jars"
       },
       {
@@ -46053,7 +46029,7 @@
     "sourceEndPage": 233,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 4 (1 cup) jars"
       },
       {
@@ -46127,7 +46103,7 @@
     "sourceEndPage": 233,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 1 cup - takes 30 minutes total"
       },
       {
@@ -46172,7 +46148,7 @@
     "sourceEndPage": 233,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 7 (1 cup) containers"
       },
       {
@@ -46225,7 +46201,7 @@
     "sourceEndPage": 234,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 2 ½ cups"
       },
       {
@@ -46273,7 +46249,7 @@
         "text": "Or add a few spoonfuls to a glass of lemonade."
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 2 cups"
       },
       {
@@ -46452,7 +46428,7 @@
     "sourceEndPage": 235,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 1 ¾ cups"
       },
       {
@@ -46525,7 +46501,7 @@
     "sourceEndPage": 235,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 2 cups"
       },
       {
@@ -46643,7 +46619,7 @@
     "sourceEndPage": 236,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes ¾ cup"
       },
       {
@@ -46786,7 +46762,7 @@
     "sourceEndPage": 236,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4qts + 1pt"
       },
       {
@@ -46903,7 +46879,7 @@
     "sourceEndPage": 237,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves ~4 -- takes ~½ hour"
       },
       {
@@ -46940,7 +46916,7 @@
     "sourceEndPage": 237,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes ~ 2 ¾ cups - takes 15 minutes"
       },
       {
@@ -47001,7 +46977,7 @@
     "sourceEndPage": 238,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 2 cups"
       },
       {
@@ -47070,7 +47046,7 @@
     "sourceEndPage": 238,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 1 ½ cups"
       },
       {
@@ -47139,7 +47115,7 @@
     "sourceEndPage": 238,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 3 cups"
       },
       {
@@ -47261,7 +47237,7 @@
     "sourceEndPage": 239,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 2 cups"
       },
       {
@@ -47436,7 +47412,7 @@
     "sourceEndPage": 239,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 4 cups"
       },
       {
@@ -47481,7 +47457,7 @@
     "sourceEndPage": 241,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -47603,7 +47579,7 @@
     "sourceEndPage": 240,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4 - Takes 25 minutes"
       },
       {
@@ -47676,7 +47652,7 @@
     "sourceEndPage": 240,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -47793,7 +47769,7 @@
         "text": "2) We liked it with bacon instead of ham and oregano instead of basil, too. Brown Rice with Black Beans and Cilantro (From Cooks’ Illustrated March & April 2009, p. 21) – This was yummy!"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -47907,7 +47883,7 @@
     "sourceEndPage": 242,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 10 servings"
       },
       {
@@ -47956,7 +47932,7 @@
     "sourceEndPage": 242,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 6 cups"
       },
       {
@@ -48009,7 +47985,7 @@
     "sourceEndPage": 242,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 10"
       },
       {
@@ -48058,7 +48034,7 @@
     "sourceEndPage": 243,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 1 ½ cups"
       },
       {
@@ -48159,7 +48135,7 @@
         "text": "3. Mix sauce, beans, and meat mixture together. Bake 350 degrees for 1 hour. Mexicali Beans (from Scratch by Maria Rodale) - Yummy served with tacos, huevos rancheros, or as a side. Also tasty spooned on top of nachos."
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 2"
       }
     ],
@@ -48266,7 +48242,7 @@
     "sourceEndPage": 244,
     "blocks": [
       {
-        "type": "meta",
+        "type": "time",
         "text": "takes 45 minutes"
       },
       {
@@ -48384,7 +48360,7 @@
     "sourceEndPage": 245,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6-8 as main dish or 10-12 as an appetizer"
       },
       {
@@ -48501,7 +48477,7 @@
     "sourceEndPage": 245,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6, Prep time about 15 minutes"
       },
       {
@@ -48558,7 +48534,7 @@
     "sourceEndPage": 246,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 8 servings - takes 20 minutes"
       },
       {
@@ -48623,7 +48599,7 @@
     "sourceEndPage": 247,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -48805,7 +48781,7 @@
     "sourceEndPage": 248,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 4 servings"
       },
       {
@@ -48858,7 +48834,7 @@
     "sourceEndPage": 247,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8-10 servings"
       },
       {
@@ -48939,7 +48915,7 @@
     "sourceEndPage": 248,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 3"
       },
       {
@@ -48996,7 +48972,7 @@
     "sourceEndPage": 249,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8"
       },
       {
@@ -49118,7 +49094,7 @@
     "sourceEndPage": 250,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 6 servings"
       },
       {
@@ -49240,7 +49216,7 @@
     "sourceEndPage": 249,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8"
       },
       {
@@ -49309,7 +49285,7 @@
     "sourceEndPage": 249,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 5-7"
       },
       {
@@ -49406,7 +49382,7 @@
         "text": "Whisk together all the ingredients and chill until ready to serve. cheesy grits (from Maria Rodale’s Scratch) - yummy as breakfast (with some ham or bacon added) or for dinner with chicken & vegetables"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -49615,7 +49591,7 @@
     "sourceEndPage": 252,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -49680,7 +49656,7 @@
     "sourceEndPage": 252,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -49741,7 +49717,7 @@
     "sourceEndPage": 253,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -49870,7 +49846,7 @@
     "sourceEndPage": 254,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -50149,7 +50125,7 @@
     "sourceEndPage": 255,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -50206,7 +50182,7 @@
     "sourceEndPage": 254,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 LARGE servings - Prep 10 minutes - Cook 55 minutes"
       },
       {
@@ -50287,7 +50263,7 @@
     "sourceEndPage": 254,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -50376,7 +50352,7 @@
     "sourceEndPage": 256,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 4 cups"
       },
       {
@@ -50452,7 +50428,7 @@
         "text": "3-bean chili (from Family Circle, Sept 2008, p. 181)"
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 8 cups"
       },
       {
@@ -50537,7 +50513,7 @@
     "sourceEndPage": 255,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6-8"
       },
       {
@@ -50703,7 +50679,7 @@
     "sourceEndPage": 257,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -50784,7 +50760,7 @@
     "sourceEndPage": 256,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4"
       },
       {
@@ -50869,7 +50845,7 @@
     "sourceEndPage": 258,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes about 2 cups"
       },
       {
@@ -50979,7 +50955,7 @@
     "sourceEndPage": 257,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6-8"
       },
       {
@@ -51036,11 +51012,7 @@
       },
       {
         "type": "step",
-        "text": "3. When cool enough to handle, shred ham into small bite-size pieces with two forks. Remove and discard thyme sprigs, bay leaves, and bacon strips. Stir ham back into soup and return to simmer. Season to taste with salt and pepper;"
-      },
-      {
-        "type": "meta",
-        "text": "serve."
+        "text": "3. When cool enough to handle, shred ham into small bite-size pieces with two forks. Remove and discard thyme sprigs, bay leaves, and bacon strips. Stir ham back into soup and return to simmer. Season to taste with salt and pepper; serve."
       },
       {
         "type": "note",
@@ -51060,7 +51032,7 @@
     "sourceEndPage": 258,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 10 servings"
       },
       {
@@ -51141,7 +51113,7 @@
     "sourceEndPage": 259,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 8"
       },
       {
@@ -51230,7 +51202,7 @@
     "sourceEndPage": 259,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 8 cups"
       },
       {
@@ -51311,7 +51283,7 @@
     "sourceEndPage": 260,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -51420,7 +51392,7 @@
     "sourceEndPage": 260,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6-8"
       },
       {
@@ -51525,7 +51497,7 @@
     "sourceEndPage": 261,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 8"
       },
       {
@@ -51683,7 +51655,7 @@
     "sourceEndPage": 261,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 6"
       },
       {
@@ -51756,7 +51728,7 @@
     "sourceEndPage": 262,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -52255,7 +52227,7 @@
     "sourceEndPage": 265,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves: 8 - Prep. Time: about 20 minutes"
       },
       {
@@ -52461,7 +52433,7 @@
     "sourceEndPage": 265,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes 8 to 10 servings"
       },
       {
@@ -52691,7 +52663,7 @@
     "sourceEndPage": 266,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 4-6"
       },
       {
@@ -52756,7 +52728,7 @@
     "sourceEndPage": 266,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -52829,7 +52801,7 @@
     "sourceEndPage": 267,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 4"
       },
       {
@@ -52906,7 +52878,7 @@
     "sourceEndPage": 268,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6-8"
       },
       {
@@ -53036,7 +53008,7 @@
     "sourceEndPage": 267,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "makes 6 servings"
       },
       {
@@ -53141,7 +53113,7 @@
     "sourceEndPage": 268,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Serves 2"
       },
       {
@@ -53173,7 +53145,7 @@
         "text": "2. In a medium saucepan, melt the butter over medium heat. Add the tomatoes and salt to taste and simmer for 10 minutes. Divide between bowls and drizzle with a little oil Tomato Green Bean Soup - by Shannon Nelson (taken from Stephanie Nelsen 5-23-05) Shannon made this for me after my neck surgery and it was surprisingly tasty. It also stored well in the freezer."
       },
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Yield: 9 servings"
       },
       {
@@ -53258,7 +53230,7 @@
     "sourceEndPage": 269,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 2 quarts"
       },
       {
@@ -53343,7 +53315,7 @@
     "sourceEndPage": 269,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "Makes about 13 cups"
       },
       {
@@ -53679,7 +53651,7 @@
     "sourceEndPage": 270,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "takes ~40 minutes - serves 8"
       },
       {
@@ -53776,7 +53748,7 @@
     "sourceEndPage": 273,
     "blocks": [
       {
-        "type": "meta",
+        "type": "yield",
         "text": "serves 6-8"
       },
       {

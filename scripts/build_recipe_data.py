@@ -55,6 +55,8 @@ INGREDIENT_START = re.compile(
     r"^(?:\d|[¼½¾⅓⅔⅛⅜⅝⅞]|pinch\b|dash\b|a few\b|one\b|two\b|three\b)", re.I
 )
 META_START = re.compile(r"^(?:serves?\b|makes?\b|yield\b|takes?\b|total prep\b|prep time\b|cook time\b)", re.I)
+YIELD_WORD = re.compile(r"(?:^|[\s;,/(-])(?:serves|servings?|makes|yields?)\b", re.I)
+TIME_START = re.compile(r"^(?:takes?\b|total (?:prep|time)\b|prep\.? time\b|cook(?:ing)? time\b)", re.I)
 STEP_START = re.compile(
     r"^(?:\d+[.)]|preheat\b|combine\b|mix\b|bake\b|cook\b|place\b|heat\b|stir\b|add\b|remove\b|put\b|prepare\b|pour\b|use\b|whisk\b|melt\b|transfer\b|brush\b|fold\b|serve\b|chop\b|slice\b|season\b|refrigerate\b|in a (?:large|medium|small|separate|saucepan|bowl|pot|skillet|blender|food processor)\b|when ready\b|to make\b)",
     re.I,
@@ -276,7 +278,12 @@ SHORT_SENTENCE = 30
 
 def classify_line(text):
     if META_START.match(text) and len(text) < 60:
-        return "meta"
+        # A yield ("Serves 4") or a time ("Takes 25 minutes"); a line with both
+        # is a yield. Fragments like "serve." fall through to the rules below.
+        if YIELD_WORD.search(text) and re.search(r"[0-9½¼¾⅓⅔]|dozen|enough", text, re.I):
+            return "yield"
+        if TIME_START.match(text) and re.search(r"[0-9]|hour", text, re.I):
+            return "time"
     if text.endswith(":") and len(text) < 70:
         return "label"
     if INGREDIENT_START.match(text) and not NUMBERED_STEP.match(text) and (len(text) < 95 or not text.endswith(".")):

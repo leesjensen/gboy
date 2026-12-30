@@ -1,13 +1,15 @@
 import { useMemo, useState } from 'react'
 import { createRecipe, deleteMyAccount, deleteRecipe, sendSignInCode, updateRecipe, verifySignInCode } from './supabase.js'
 import { Breadcrumbs, Icon } from './ui.jsx'
+import { infoType } from './cooking.js'
 
 const blockTypes = [
   { id: 'ingredient', label: 'Ingredient' },
   { id: 'step', label: 'Step' },
   { id: 'note', label: 'Note' },
   { id: 'label', label: 'Label' },
-  { id: 'meta', label: 'Time / yield' },
+  { id: 'yield', label: 'Yield' },
+  { id: 'time', label: 'Time' },
 ]
 
 export const inputClass = 'w-full rounded-xl border border-forest/12 bg-white px-3.5 py-2.5 text-sm text-forest outline-none transition placeholder:text-forest/35 focus:border-forest/40 focus:ring-2 focus:ring-sage-pale'
@@ -205,7 +207,7 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
     sourceEndPage: initial?.sourceEndPage ?? '',
   }))
   const [idTouched, setIdTouched] = useState(false)
-  const [blocks, setBlocks] = useState(() => (initial?.blocks?.length ? initial.blocks : [{ type: 'ingredient', text: '' }, { type: 'step', text: '' }]).map(withKey))
+  const [blocks, setBlocks] = useState(() => (initial?.blocks?.length ? initial.blocks.map((block) => ({ ...block, type: infoType(block) })) : [{ type: 'ingredient', text: '' }, { type: 'step', text: '' }]).map(withKey))
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
 
@@ -229,7 +231,7 @@ export function RecipeEditor({ recipe, draft, image, intro, defaultCategory, cat
   }
   const addBlock = (type) => insertBlock(blocks.length, type)
   // A new line takes the type of its neighbor; after a label, an ingredient.
-  const typeAfter = (block) => (!block ? 'ingredient' : block.type === 'label' ? 'ingredient' : block.type === 'meta' ? 'meta' : block.type)
+  const typeAfter = (block) => (!block ? 'ingredient' : block.type === 'label' ? 'ingredient' : block.type)
   const moveBlock = (index, offset) => setBlocks((current) => {
     const next = [...current]
     const [block] = next.splice(index, 1)

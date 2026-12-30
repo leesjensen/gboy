@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { findDurations, formatClock, ingredientsForSteps, recipeColumns, scaleIngredient, scales } from './cooking.js'
+import { findDurations, formatClock, ingredientsForSteps, isInfoBlock, recipeColumns, scaleIngredient, scales } from './cooking.js'
 import {
   addMinute, checkFinished, notificationState, pauseTimer, remainingSeconds, removeTimer, requestNotifications,
   getTimers, resumeTimer, startTimer, stopAlarm, useTimers,
@@ -554,7 +554,7 @@ function IngredientList({ items, checked, scale, onToggle, highlighted = [] }) {
 
 export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
   const { ingredientColumn, directionColumn } = useMemo(
-    () => recipeColumns(recipe.blocks.filter((block) => block.type !== 'meta')),
+    () => recipeColumns(recipe.blocks.filter((block) => !isInfoBlock(block))),
     [recipe.blocks],
   )
   // The numbered steps, each with its section and the notes that follow it.

@@ -5,7 +5,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addRecipeToCart, cartGroups, removeFromCart, toggleCartItem, useShoppingCart } from './cart.js'
-import { recipeColumns, scaleIngredient, scaleLabel, scales } from './cooking.js'
+import { isInfoBlock, recipeColumns, scaleIngredient, scaleLabel, scales } from './cooking.js'
 import { CheckCircle, ConfirmButton } from './Cook.jsx'
 import { rememberSignInReturn } from './supabase.js'
 import { Breadcrumbs, Icon } from './ui.jsx'
@@ -14,7 +14,7 @@ import { Breadcrumbs, Icon } from './ui.jsx'
 // section is the label the line sits under ("For the sauce") and scaled says
 // whether its amount changed.
 export function cartLines(recipe, scale) {
-  const { ingredientColumn } = recipeColumns(recipe.blocks.filter((block) => block.type !== 'meta'))
+  const { ingredientColumn } = recipeColumns(recipe.blocks.filter((block) => !isInfoBlock(block)))
   let section = null
   const lines = []
   for (const block of ingredientColumn) {

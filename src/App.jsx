@@ -4,7 +4,7 @@ import { CategoriesPage, CategoryEditPage } from './Categories.jsx';
 import { AddToCartButton, CartHeaderLink, CartPage } from './Cart.jsx';
 import { loadCart } from './cart.js';
 import { CookPage, TimerTray } from './Cook.jsx';
-import { recipeColumns } from './cooking.js';
+import { infoType, isInfoBlock, recipeColumns } from './cooking.js';
 import { recallBrowse, rememberBrowse } from './browse.js';
 import { ImportPage } from './Import.jsx';
 import { OfflineBanner, OfflineHeaderLink, OfflinePage, useOfflineAutoRefresh } from './Offline.jsx';
@@ -732,8 +732,9 @@ function OriginalPhoto({ recipe }) {
 function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, onRated }) {
   const category = categoriesMap[recipe.category];
   const categoryName = category?.name || recipe.category;
-  const meta = recipe.blocks.filter((block) => block.type === 'meta');
-  const bodyBlocks = recipe.blocks.filter((block) => block.type !== 'meta');
+  // Yields first, then times, each in recipe order.
+  const meta = ['yield', 'time'].flatMap((type) => recipe.blocks.filter((block) => isInfoBlock(block) && infoType(block) === type).map((block) => ({ ...block, type })));
+  const bodyBlocks = recipe.blocks.filter((block) => !isInfoBlock(block));
   const { ingredientColumn, directionColumn } = recipeColumns(bodyBlocks);
   const ingredientCount = ingredientColumn.filter((block) => block.type === 'ingredient').length;
   const stepCount = directionColumn.filter((block) => block.type === 'step').length;
@@ -793,7 +794,8 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
             <div className="mt-6 flex flex-wrap gap-2">
               {meta.map((item, index) => (
                 <span key={index} className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-xs font-semibold text-forest/70 ring-1 ring-forest/8">
-                  <Icon name="clock" className="size-3.5 text-coral" />
+                  <Icon name={item.type === 'yield' ? 'servings' : 'clock'} className="size-3.5 text-coral" />
+                  <span className="sr-only">{item.type === 'yield' ? 'Yield:' : 'Time:'}</span>
                   {metaLabel(item.text)}
                 </span>
               ))}

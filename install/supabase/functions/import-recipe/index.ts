@@ -23,7 +23,7 @@ import { createClient } from 'npm:@supabase/supabase-js@2'
 const DEFAULT_MODEL = 'gemini-3.8-flash'
 const MAX_IMAGE_BYTES = 8 * 1024 * 1024
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp'])
-const BLOCK_TYPES = ['ingredient', 'step', 'note', 'label', 'meta']
+const BLOCK_TYPES = ['ingredient', 'step', 'note', 'label', 'yield', 'time']
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -129,7 +129,9 @@ ${reworded ? rewordedRules : faithfulRules}
 - source: the cookbook, magazine (with issue and page if shown), website, or person credited, without the
   word "from". Use "" if the image doesn't say.
 - blocks, in the order they appear:
-  - "meta" for servings, yield, and times ("Serves 4", "Makes 2 dozen", "Takes 25 minutes").
+  - "yield" for servings and yield ("Serves 4", "Makes 2 dozen"). A line giving a yield and a time
+    ("Makes 12 - takes 1 hour") is a "yield".
+  - "time" for times ("Total time: 1 hour", "Prep time: 20 minutes", "Takes 25 minutes").
   - "label" for headings inside the recipe ("Filling", "For the sauce:", "Topping").
   - "ingredient": one per ingredient, with its quantity first ("1 c sugar", "2 eggs, beaten").
   - "step": one per direction. ${reworded ? 'No numbers.' : `Keep the source's numbering ("1. ...") when it has numbers. Otherwise split a

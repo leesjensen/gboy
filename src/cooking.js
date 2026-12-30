@@ -6,6 +6,16 @@
 // Splits a recipe into its ingredient and direction columns, keeping section
 // headings ("Filling", "Topping") in place. A heading goes in the column of the
 // lines it introduces, and step numbers restart after each heading.
+// Yield ("Serves 4") and time ("Total time: 1 hour") lines show at the top of
+// a recipe, not in its columns. Older copies (offline downloads made before
+// the split) have one "meta" type for both; a line that gives both is a yield.
+export const infoTypes = ['yield', 'time', 'meta']
+export const isInfoBlock = (block) => infoTypes.includes(block.type)
+export function infoType(block) {
+  if (block.type !== 'meta') return block.type
+  return /\b(serves|servings?|makes|yields?)\b/i.test(block.text) ? 'yield' : 'time'
+}
+
 export function recipeColumns(blocks) {
   const ingredientColumn = []
   const directionColumn = []
