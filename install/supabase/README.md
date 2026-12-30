@@ -54,7 +54,7 @@ Sign-in email goes through Amazon SES (an authenticated Mail Manager ingress end
 
 ## Recipe photo import
 
-`functions/import-recipe` is an Edge Function that reads a recipe from a photo with Gemini. The app (`#/import`) shrinks the photo to 2000px, sends it with the chosen category and that category's subcategories, and opens the result in the recipe editor as a draft; nothing is saved until an admin reviews it and clicks **Add recipe**. Photos are not stored. The function checks the caller's session and `has_role('admin', 'recipe/*')` itself, so `verify_jwt` is off for it in `config.jsonc`.
+`functions/import-recipe` is an Edge Function that reads a recipe from a photo with Gemini. The app (`#/import`) shrinks the photo to 2000px, sends it with the chosen category and that category's subcategories, and opens the result in the recipe editor as a draft (if Gemini's recitation filter blocks a word-for-word reading, the function asks again for the recipe in Gemini's own words, with no transcription, and flags it); nothing is saved until an admin reviews it and clicks **Add recipe**. Photos are not stored. The function checks the caller's session and `has_role('admin', 'recipe/*')` itself, so `verify_jwt` is off for it in `config.jsonc`.
 
 Set the Gemini key once (in your own terminal, so the key stays out of logs), then deploy:
 

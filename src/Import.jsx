@@ -66,7 +66,7 @@ function ReadingProgress({ photo, startedAt, done, onCancel }) {
   const message = done
     ? 'Got it. Opening your draft…'
     : elapsed < 30
-      ? 'Gemini is reading the print and handwriting. This usually takes 10–30 seconds.'
+      ? 'Reading the print and handwriting. This usually takes 10–30 seconds.'
       : elapsed < 90
         ? 'Still reading. Handwritten or busy pages can take up to a minute.'
         : 'This is taking much longer than usual. You can keep waiting, or cancel and try a clearer photo.'
@@ -102,7 +102,7 @@ function PhotoReview({ previewUrl, warnings, position, categoryName, onSkip, onS
         {position && <p className="mb-1 text-[0.66rem] font-bold uppercase tracking-[0.18em] text-coral">{position}</p>}
         <p className="font-semibold text-forest">Check the draft against the photo before saving.</p>
         <p>The text was read automatically, so look closely at amounts, temperatures, and times.</p>
-        {categoryName && <p>Gemini put it in <strong className="font-semibold text-forest">{categoryName}</strong>. Change the category below if it belongs somewhere else.</p>}
+        {categoryName && <p>Suggested category: <strong className="font-semibold text-forest">{categoryName}</strong>. Change it below if it belongs somewhere else.</p>}
         {warnings.length > 0 && (
           <ul className="mt-2 space-y-1 rounded-xl bg-gold-pale/70 px-3 py-2">
             {warnings.map((warning, index) => <li key={index}>⚠︎ {warning}</li>)}
@@ -384,7 +384,7 @@ export function ImportPage({ defaultCategory, categories, summaries, onSaved, on
             <div>
               <label htmlFor="import-category" className={labelClass}>Category</label>
               <select id="import-category" required value={category} onChange={(event) => setCategory(event.target.value)} className={inputClass}>
-                <option value="auto">Let Gemini choose</option>
+                <option value="auto">Choose for me</option>
                 {categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
               </select>
             </div>
