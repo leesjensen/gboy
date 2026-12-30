@@ -893,7 +893,7 @@ export function CookPage({ recipe, categoryName, userId, onRated, onCooked }) {
   const stepsPanel = (
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-serif text-2xl font-semibold text-forest">Let’s make it</h2>
+        <h2 className="font-serif text-2xl font-semibold text-forest">Directions</h2>
         <div className="flex rounded-full bg-white p-1 shadow-sm ring-1 ring-forest/8" role="group" aria-label="How to show the steps">
           {[['all', 'All steps'], ['one', 'One at a time']].map(([value, label]) => (
             <button key={value} type="button" aria-pressed={progress.view === value} onClick={() => { speech.stop(); setProgress(() => ({ view: value })) }} className={`rounded-full px-4 py-2 text-sm font-semibold transition ${progress.view === value ? 'bg-forest text-white' : 'text-forest/65 hover:text-forest'}`}>

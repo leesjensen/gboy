@@ -832,7 +832,7 @@ function RecipePage({ recipe, recipes, categoriesMap, canEdit, rating, userId, o
                 </ul>
               </section>
               <section className="rounded-[1.65rem] bg-white p-5 shadow-sm ring-1 ring-forest/8 sm:p-6">
-                <h2 className="mb-5 font-serif text-2xl font-semibold text-forest">Let’s make it</h2>
+                <h2 className="mb-5 font-serif text-2xl font-semibold text-forest">Directions</h2>
                 <div className="space-y-4">
                   {directionColumn.map((block, index) => {
                     if (block.type === 'label') return <SectionLabel key={index} as="h3" text={block.text} first={index === 0} />;
